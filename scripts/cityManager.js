@@ -1,4 +1,6 @@
-import { searchCity } from "./weatherApi.js";
+import { getWeatherPresentation } from "./weatherUi.js";
+import { loadAddedCities, saveAddedCities } from "./storage.js";
+import { getForecastByCoords, searchCity } from "./weatherApi.js";
 
 const AUTOCOMPLETE_DELAY_MS = 300;
 const MAX_ADDITIONAL_CITIES = 5;
@@ -10,6 +12,8 @@ export class CityManager {
     const listbox = document.querySelector("#city-suggestions");
     const error = document.querySelector("#city-error");
     const container = document.querySelector("#city-stickers");
+    const title = document.querySelector("#add-city-title");
+    const hint = document.querySelector("#city-form-hint");
     const submitButton = form?.querySelector('button[type="submit"]');
 
     if (
@@ -18,6 +22,8 @@ export class CityManager {
       || !(listbox instanceof HTMLUListElement)
       || !(error instanceof HTMLElement)
       || !(container instanceof HTMLElement)
+      || !(title instanceof HTMLElement)
+      || !(hint instanceof HTMLElement)
       || !(submitButton instanceof HTMLButtonElement)
     ) {
       throw new Error("Не найдены элементы формы дополнительных городов.");
@@ -28,14 +34,19 @@ export class CityManager {
     this.listbox = listbox;
     this.error = error;
     this.container = container;
+    this.title = title;
+    this.hint = hint;
     this.submitButton = submitButton;
     this.search = search;
     this.cities = [];
+    this.forecasts = new Map();
     this.suggestions = [];
     this.selectedCity = null;
     this.activeIndex = -1;
     this.searchTimer = null;
     this.searchSequence = 0;
+    this.isManualLocationMode = false;
+    this.onCurrentLocationSelect = null;
     this.isInitialized = false;
 
     this.handleInput = this.handleInput.bind(this);
@@ -57,6 +68,16 @@ export class CityManager {
     this.listbox.addEventListener("pointerdown", this.handleSuggestionPointerDown);
     this.container.addEventListener("click", this.handleRemoveClick);
     document.addEventListener("pointerdown", this.handleOutsidePointerDown, true);
+
+    try {
+      this.cities = loadAddedCities();
+      this.cities.forEach((city) => {
+        this.forecasts.set(city.id, { status: "loading" });
+      });
+    } catch (error) {
+      console.error("Не удалось восстановить сохранённые города.", error);
+      this.setError("Не удалось восстановить список городов из браузера.");
+    }
 
     this.renderCities();
     this.updateCityLimit();
@@ -85,6 +106,72 @@ export class CityManager {
    */
   getCities() {
     return this.cities.map((city) => ({ ...city }));
+  }
+
+  /**
+   * @param {boolean} enabled
+   */
+  setManualLocationMode(enabled) {
+    const wasEnabled = this.isManualLocationMode;
+    this.isManualLocationMode = enabled;
+    this.title.textContent = enabled
+      ? "Указать город для погоды"
+      : "Заглянуть в другое окно";
+    this.hint.textContent = enabled
+      ? "Выберите город из списка — геолокация не нужна."
+      : "Можно добавить до пяти городов";
+    this.submitButton.textContent = enabled ? "Показать погоду" : "Добавить город";
+    this.input.placeholder = enabled ? "Ваш город" : "Например, Казань";
+
+    if (wasEnabled && !enabled) {
+      this.input.value = "";
+      this.selectedCity = null;
+      this.clearError();
+      this.hideSuggestions();
+    }
+
+    this.updateCityLimit();
+  }
+
+  async refreshCities() {
+    const cities = this.getCities();
+    cities.forEach((city) => {
+      this.forecasts.set(city.id, { status: "loading" });
+    });
+    this.renderCities();
+    await Promise.all(cities.map((city) => this.refreshCity(city)));
+  }
+
+  /**
+   * @param {{
+   *   id: number,
+   *   name: string,
+   *   country: string,
+   *   admin1: string,
+   *   latitude: number,
+   *   longitude: number
+   * }} city
+   */
+  async refreshCity(city) {
+    try {
+      const forecast = await getForecastByCoords(
+        city.latitude,
+        city.longitude,
+        city,
+      );
+      if (this.cities.some(({ id }) => id === city.id)) {
+        this.forecasts.set(city.id, { status: "success", forecast });
+      }
+    } catch (error) {
+      if (this.cities.some(({ id }) => id === city.id)) {
+        const message = error instanceof Error
+          ? error.message
+          : "Не удалось обновить погоду.";
+        this.forecasts.set(city.id, { status: "error", message });
+      }
+    }
+
+    this.renderCities();
   }
 
   handleInput() {
@@ -278,25 +365,42 @@ export class CityManager {
       this.setError("Выберите город из предложенного списка.");
       return;
     }
+
+    const city = this.selectedCity;
+    if (this.isManualLocationMode) {
+      if (typeof this.onCurrentLocationSelect !== "function") {
+        this.setError("Не удалось выбрать основной город. Попробуйте ещё раз.");
+        return;
+      }
+
+      this.clearError();
+      this.hideSuggestions();
+      this.onCurrentLocationSelect(city);
+      return;
+    }
+
     if (this.cities.length >= MAX_ADDITIONAL_CITIES) {
       this.hideSuggestions();
       this.setError("Можно добавить не более пяти городов.");
       return;
     }
-    if (this.cities.some(({ id }) => id === this.selectedCity.id)) {
+    if (this.cities.some(({ id }) => id === city.id)) {
       this.hideSuggestions();
       this.setError("Этот город уже добавлен.");
       return;
     }
 
-    this.cities.push(this.selectedCity);
+    this.cities.push(city);
+    this.forecasts.set(city.id, { status: "loading" });
+    this.clearError();
+    this.persistCities();
     this.input.value = "";
     this.selectedCity = null;
     this.suggestions = [];
     this.hideSuggestions();
-    this.clearError();
     this.renderCities();
     this.updateCityLimit();
+    void this.refreshCity(city);
   }
 
   /**
@@ -314,8 +418,19 @@ export class CityManager {
 
     const cityId = Number(button.dataset.removeCity);
     this.cities = this.cities.filter(({ id }) => id !== cityId);
+    this.forecasts.delete(cityId);
+    this.persistCities();
     this.renderCities();
     this.updateCityLimit();
+  }
+
+  persistCities() {
+    try {
+      saveAddedCities(this.cities);
+    } catch (error) {
+      console.error("Не удалось сохранить список городов.", error);
+      this.setError("Не удалось сохранить города в этом браузере.");
+    }
   }
 
   /**
@@ -354,6 +469,36 @@ export class CityManager {
       location.className = "city-sticker__location";
       location.textContent = [city.admin1, city.country].filter(Boolean).join(", ");
 
+      const weather = document.createElement("p");
+      weather.className = "city-sticker__weather";
+      let outlook = null;
+      const cityForecast = this.forecasts.get(city.id);
+      if (cityForecast?.status === "loading") {
+        weather.textContent = "Загружаем прогноз…";
+      } else if (cityForecast?.status === "error") {
+        weather.textContent = cityForecast.message;
+        weather.classList.add("city-sticker__weather--error");
+      } else if (cityForecast?.status === "success") {
+        const forecast = cityForecast.forecast;
+        const presentation = getWeatherPresentation(
+          forecast.current.weatherCode,
+          forecast.current.isDay,
+        );
+        weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;
+
+        outlook = document.createElement("p");
+        outlook.className = "city-sticker__outlook";
+        outlook.textContent = [
+          ["Сегодня", forecast.today],
+          ["Завтра", forecast.tomorrow],
+          ["Послезавтра", forecast.dayAfterTomorrow],
+        ].map(([label, day]) => (
+          `${label}: ${Math.round(day.temperatureMax)}° / ${Math.round(day.temperatureMin)}°`
+        )).join(" · ");
+      } else {
+        weather.textContent = "Прогноз пока недоступен.";
+      }
+
       const removeButton = document.createElement("button");
       removeButton.className = "city-sticker__remove";
       removeButton.type = "button";
@@ -361,7 +506,10 @@ export class CityManager {
       removeButton.setAttribute("aria-label", `Удалить город ${city.name}`);
       removeButton.textContent = "×";
 
-      details.append(name, location);
+      details.append(name, location, weather);
+      if (outlook) {
+        details.append(outlook);
+      }
       header.append(details, removeButton);
       sticker.append(header);
       this.container.append(sticker);
@@ -369,7 +517,10 @@ export class CityManager {
   }
 
   updateCityLimit() {
-    this.submitButton.disabled = this.cities.length >= MAX_ADDITIONAL_CITIES;
+    this.submitButton.disabled = (
+      !this.isManualLocationMode
+      && this.cities.length >= MAX_ADDITIONAL_CITIES
+    );
   }
 
   /**
@@ -384,5 +535,5 @@ export class CityManager {
   }
 }
 
-const cityManager = new CityManager();
+export const cityManager = new CityManager();
 cityManager.init();

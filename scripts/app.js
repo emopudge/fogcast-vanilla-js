@@ -1,6 +1,8 @@
-import { getCurrentPosition } from "./geolocation.js";
+import { cityManager } from "./cityManager.js";
+import { GeolocationError, getCurrentPosition } from "./geolocation.js";
 import { getForecastByCoords } from "./weatherApi.js";
 import { fogCanvas } from "./fogCanvas.js";
+import { loadCurrentLocation, saveCurrentLocation } from "./storage.js";
 import {
   hideStates,
   renderWeather,
@@ -23,12 +25,14 @@ if (!(wipeHint instanceof HTMLElement)) {
 }
 
 let isLoading = false;
+let loadSequence = 0;
 
-async function loadWeather({ refog = false } = {}) {
-  if (isLoading) {
+async function loadWeather({ refog = false, city = null } = {}) {
+  if (isLoading && !city) {
     return;
   }
 
+  const sequence = ++loadSequence;
   isLoading = true;
   refreshButton.disabled = true;
   wipeHint.hidden = true;
@@ -38,24 +42,77 @@ async function loadWeather({ refog = false } = {}) {
     if (refog) {
       await fogCanvas.refog();
     }
+    if (sequence !== loadSequence) {
+      return;
+    }
 
-    const { latitude, longitude } = await getCurrentPosition();
-    const forecast = await getForecastByCoords(latitude, longitude);
+    const storedLocation = city ? null : loadCurrentLocation();
+    const selectedCity = city
+      ?? (storedLocation?.type === "city" ? storedLocation.city : null);
+    let forecast;
+
+    if (selectedCity) {
+      if (city) {
+        saveCurrentLocation({ type: "city", city });
+      }
+      forecast = await getForecastByCoords(
+        selectedCity.latitude,
+        selectedCity.longitude,
+        selectedCity,
+      );
+    } else {
+      const { latitude, longitude } = await getCurrentPosition();
+      if (sequence !== loadSequence) {
+        return;
+      }
+
+      saveCurrentLocation({ type: "geolocation" });
+      forecast = await getForecastByCoords(latitude, longitude);
+    }
+
+    if (sequence !== loadSequence) {
+      return;
+    }
+
     renderWeather(forecast);
+    const updatedLabel = document.querySelector("#weather-updated");
+    if (updatedLabel) {
+      updatedLabel.textContent = selectedCity
+        ? "Прогноз для выбранного города"
+        : "Погода по вашему местоположению";
+    }
+    cityManager.setManualLocationMode(false);
     hideStates();
     fogCanvas.showWipeHint();
   } catch (error) {
+    if (sequence !== loadSequence) {
+      return;
+    }
+
     console.error("Не удалось обновить погоду.", error);
+    if (error instanceof GeolocationError) {
+      cityManager.setManualLocationMode(true);
+    }
     const message = error instanceof Error
       ? error.message
       : "Не удалось обновить погоду. Попробуйте ещё раз.";
     showErrorState(message);
   } finally {
-    isLoading = false;
-    refreshButton.disabled = false;
+    if (sequence === loadSequence) {
+      isLoading = false;
+      refreshButton.disabled = false;
+    }
   }
 }
 
-refreshButton.addEventListener("click", () => loadWeather({ refog: true }));
+cityManager.onCurrentLocationSelect = (city) => {
+  void loadWeather({ city });
+};
+
+refreshButton.addEventListener("click", () => {
+  void cityManager.refreshCities();
+  void loadWeather({ refog: true });
+});
 retryButton.addEventListener("click", () => loadWeather());
 loadWeather();
+void cityManager.refreshCities();

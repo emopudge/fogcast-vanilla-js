@@ -58,7 +58,7 @@ function setIcon(element, iconName) {
   element.replaceChildren(use);
 }
 
-function getWeatherPresentation(weatherCode, isDay = true) {
+export function getWeatherPresentation(weatherCode, isDay = true) {
   const presentation = WEATHER_PRESENTATIONS.get(weatherCode)
     ?? { scene: "overcast", label: "Переменная погода", icon: "cloud" };
   const icon = presentation.scene === "clear" && !isDay

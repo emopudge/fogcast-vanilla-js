@@ -734,6 +734,25 @@ main {
   font-size: 0.82rem;
 }
 
+.city-sticker__weather {
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.city-sticker__weather--error {
+  color: var(--color-error);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.city-sticker__outlook {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
 .city-sticker__remove {
   flex: 0 0 auto;
   width: 30px;
