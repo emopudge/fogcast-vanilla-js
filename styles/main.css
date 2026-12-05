@@ -860,7 +860,8 @@ main {
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.city-sticker[data-weather="clear"][data-daylight="day"] {
+.city-sticker[data-weather="clear"][data-daylight="day"],
+.forecast-day[data-weather="clear"] {
   background:
     radial-gradient(ellipse at 82% 10%, rgb(255 248 220 / 88%), transparent 18rem),
     linear-gradient(145deg, #d6e8ed 0%, #e8eee8 54%, #c7dfe3 100%);
@@ -872,38 +873,45 @@ main {
     linear-gradient(145deg, #172b3b 0%, #344d5c 56%, #1c3443 100%);
 }
 
-.city-sticker[data-weather="partly-cloudy"] {
+.city-sticker[data-weather="partly-cloudy"],
+.forecast-day[data-weather="partly-cloudy"] {
   background:
     radial-gradient(ellipse at 78% 12%, rgb(255 255 255 / 66%), transparent 20rem),
     linear-gradient(145deg, #d3e2e8 0%, #e4e9e7 52%, #bfd2dc 100%);
 }
 
-.city-sticker[data-weather="overcast"] {
+.city-sticker[data-weather="overcast"],
+.forecast-day[data-weather="overcast"] {
   background:
     radial-gradient(ellipse at 72% 12%, rgb(255 255 255 / 42%), transparent 20rem),
     linear-gradient(145deg, #c8d4d8 0%, #dce2e1 52%, #b8c8ce 100%);
 }
 
-.city-sticker[data-weather="fog"] {
+.city-sticker[data-weather="fog"],
+.forecast-day[data-weather="fog"] {
   background:
     radial-gradient(ellipse at 50% 20%, rgb(255 255 255 / 76%), transparent 22rem),
     linear-gradient(155deg, #d5e0e1 0%, #e9eeee 48%, #cbd9dc 100%);
 }
 
 .city-sticker[data-weather="drizzle"],
-.city-sticker[data-weather="rain"] {
+.city-sticker[data-weather="rain"],
+.forecast-day[data-weather="drizzle"],
+.forecast-day[data-weather="rain"] {
   background:
     radial-gradient(ellipse at 70% 8%, rgb(206 224 231 / 48%), transparent 18rem),
     linear-gradient(150deg, #829ba8 0%, #b1c2c7 48%, #788e9a 100%);
 }
 
-.city-sticker[data-weather="snow"] {
+.city-sticker[data-weather="snow"],
+.forecast-day[data-weather="snow"] {
   background:
     radial-gradient(ellipse at 76% 10%, rgb(255 255 255 / 84%), transparent 18rem),
     linear-gradient(150deg, #dce8ed 0%, #eef2f1 54%, #c8dce4 100%);
 }
 
-.city-sticker[data-weather="thunderstorm"] {
+.city-sticker[data-weather="thunderstorm"],
+.forecast-day[data-weather="thunderstorm"] {
   background:
     radial-gradient(ellipse at 76% 12%, rgb(106 122 149 / 48%), transparent 20rem),
     linear-gradient(145deg, #344454 0%, #627786 52%, #283b4b 100%);

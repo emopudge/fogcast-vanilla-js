@@ -188,6 +188,7 @@ export function renderWeather(
   days.forEach((day, index) => {
     const card = cards[index];
     const presentation = getWeatherPresentation(day.weatherCode);
+    card.dataset.weather = presentation.scene;
     const temperature = card.querySelector(".forecast-day__temperature");
     const high = temperature?.firstChild;
     const low = temperature?.querySelector("span");
