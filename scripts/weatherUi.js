@@ -50,6 +50,14 @@ const TEMPERATURE_TINT_STOPS = [
   { temperature: 38, channels: [232, 112, 77] },
 ];
 
+const TEMPERATURE_TEXT_COLORS = [
+  { max: 0, light: "#155e99", dark: "#b5d8ff" },
+  { max: 10, light: "#087487", dark: "#a5e0ec" },
+  { max: 20, light: "#28725e", dark: "#b8e3d1" },
+  { max: 28, light: "#915a08", dark: "#ffda92" },
+  { max: Infinity, light: "#a13b2c", dark: "#ffb1a3" },
+];
+
 let currentCityClockCleanup = null;
 
 function getElement(selector) {
@@ -92,6 +100,19 @@ export function setTemperatureTint(element, temperature) {
   ));
 
   element.style.setProperty("--temperature-tint", channels.join(" "));
+}
+
+export function setTemperatureColor(element, temperature, darkSurface = false) {
+  if (!Number.isFinite(temperature)) {
+    throw new TypeError("Не удалось определить цвет температуры.");
+  }
+
+  const color = TEMPERATURE_TEXT_COLORS.find(({ max }) => temperature <= max);
+  element.classList.add("temperature-value");
+  element.style.setProperty(
+    "--temperature-ink",
+    darkSurface ? color.dark : color.light,
+  );
 }
 
 /**
@@ -206,8 +227,12 @@ export function renderWeather(
 
   getElement("#current-city-name").textContent = forecast.city;
   getElement("#current-condition").textContent = currentPresentation.label;
-  getElement("#current-temperature").textContent = `${Math.round(forecast.current.temperature)}°`;
-  getElement("#apparent-temperature").textContent = `${Math.round(forecast.current.apparentTemperature)}°`;
+  const currentTemperature = getElement("#current-temperature");
+  currentTemperature.textContent = `${Math.round(forecast.current.temperature)}°`;
+  setTemperatureColor(currentTemperature, forecast.current.temperature);
+  const apparentTemperature = getElement("#apparent-temperature");
+  apparentTemperature.textContent = `${Math.round(forecast.current.apparentTemperature)}°`;
+  setTemperatureColor(apparentTemperature, forecast.current.apparentTemperature);
   getElement("#wind-speed").textContent = `${Math.round(forecast.current.windSpeed)} м/с`;
   getElement("#humidity").textContent = `${Math.round(forecast.current.relativeHumidity)}%`;
   setIcon(getElement("#current-weather-icon"), currentPresentation.icon);
@@ -223,14 +248,14 @@ export function renderWeather(
     const presentation = getWeatherPresentation(day.weatherCode);
     card.dataset.weather = presentation.scene;
     const temperature = card.querySelector(".forecast-day__temperature");
-    const high = temperature?.firstChild;
-    const low = temperature?.querySelector("span");
+    const high = temperature?.querySelector(".forecast-day__high");
+    const low = temperature?.querySelector(".forecast-day__low");
     const condition = card.querySelector(".forecast-day__condition");
     const icon = card.querySelector(".forecast-day__icon");
 
     if (
       !(temperature instanceof HTMLElement)
-      || !(high instanceof Text)
+      || !(high instanceof HTMLElement)
       || !(low instanceof HTMLElement)
       || !(condition instanceof HTMLElement)
       || !(icon instanceof SVGElement)
@@ -240,6 +265,9 @@ export function renderWeather(
 
     high.textContent = `${Math.round(day.temperatureMax)}° `;
     low.textContent = `/ ${Math.round(day.temperatureMin)}°`;
+    const darkSurface = presentation.scene === "thunderstorm";
+    setTemperatureColor(high, day.temperatureMax, darkSurface);
+    setTemperatureColor(low, day.temperatureMin, darkSurface);
     condition.textContent = presentation.label;
     setTemperatureTint(card, (day.temperatureMax + day.temperatureMin) / 2);
     setIcon(icon, presentation.icon);

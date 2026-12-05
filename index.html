@@ -133,13 +133,18 @@
                 <svg class="weather-icon weather-icon--hero" id="current-weather-icon" aria-hidden="true">
                   <use href="#icon-cloud"></use>
                 </svg>
-                <span id="current-temperature">—°</span>
+                <div class="weather-card__temperature-reading">
+                  <span class="temperature-value" id="current-temperature">—°</span>
+                  <div class="temperature-legend">
+                    Цвет цифр зависит от температуры
+                  </div>
+                </div>
               </div>
             </header>
             <dl class="weather-metrics">
               <div>
                 <dt>Ощущается</dt>
-                <dd id="apparent-temperature">—°</dd>
+                <dd class="temperature-value" id="apparent-temperature">—°</dd>
               </div>
               <div>
                 <dt>Ветер</dt>
@@ -155,19 +160,28 @@
                 <h4>Сегодня</h4>
                 <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-cloud"></use></svg>
                 <p class="forecast-day__condition">—</p>
-                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+                <p class="forecast-day__temperature">
+                  <span class="temperature-value forecast-day__high">—°</span>
+                  <span class="temperature-value forecast-day__low">/ —°</span>
+                </p>
               </article>
               <article class="forecast-day">
                 <h4>Завтра</h4>
                 <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-sun"></use></svg>
                 <p class="forecast-day__condition">—</p>
-                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+                <p class="forecast-day__temperature">
+                  <span class="temperature-value forecast-day__high">—°</span>
+                  <span class="temperature-value forecast-day__low">/ —°</span>
+                </p>
               </article>
               <article class="forecast-day">
                 <h4>Послезавтра</h4>
                 <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-rain"></use></svg>
                 <p class="forecast-day__condition">—</p>
-                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+                <p class="forecast-day__temperature">
+                  <span class="temperature-value forecast-day__high">—°</span>
+                  <span class="temperature-value forecast-day__low">/ —°</span>
+                </p>
               </article>
             </div>
           </article>

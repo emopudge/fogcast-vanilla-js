@@ -1,6 +1,7 @@
 import {
   getDaylightState,
   getWeatherPresentation,
+  setTemperatureColor,
   setTemperatureTint,
   startLocalClock,
 } from "./weatherUi.js";
@@ -678,8 +679,10 @@ export class CityManager {
     condition.className = "city-detail__condition";
     condition.textContent = currentPresentation.label;
     const temperature = document.createElement("p");
-    temperature.className = "city-detail__temperature";
+    temperature.className = "city-detail__temperature temperature-value";
     temperature.textContent = `${Math.round(forecast.current.temperature)}°`;
+    const darkSurface = !isDay || currentPresentation.scene === "thunderstorm";
+    setTemperatureColor(temperature, forecast.current.temperature, darkSurface);
     currentSummary.append(condition, temperature);
     current.append(this.createWeatherIcon(currentPresentation.icon), currentSummary);
     this.detailContent.append(current);
@@ -687,15 +690,22 @@ export class CityManager {
     const metrics = document.createElement("dl");
     metrics.className = "city-detail__metrics";
     [
-      ["Ощущается", `${Math.round(forecast.current.apparentTemperature)}°`],
-      ["Ветер", `${Math.round(forecast.current.windSpeed)} м/с`],
-      ["Влажность", `${Math.round(forecast.current.relativeHumidity)}%`],
-    ].forEach(([label, value]) => {
+      [
+        "Ощущается",
+        `${Math.round(forecast.current.apparentTemperature)}°`,
+        forecast.current.apparentTemperature,
+      ],
+      ["Ветер", `${Math.round(forecast.current.windSpeed)} м/с`, null],
+      ["Влажность", `${Math.round(forecast.current.relativeHumidity)}%`, null],
+    ].forEach(([label, value, temperatureValue]) => {
       const metric = document.createElement("div");
       const term = document.createElement("dt");
       term.textContent = label;
       const definition = document.createElement("dd");
       definition.textContent = value;
+      if (Number.isFinite(temperatureValue)) {
+        setTemperatureColor(definition, temperatureValue, darkSurface);
+      }
       metric.append(term, definition);
       metrics.append(metric);
     });
@@ -719,7 +729,14 @@ export class CityManager {
       dayCondition.textContent = presentation.label;
       const temperatures = document.createElement("p");
       temperatures.className = "city-detail__day-temperatures";
-      temperatures.textContent = `${Math.round(day.temperatureMax)}° / ${Math.round(day.temperatureMin)}°`;
+      const high = document.createElement("span");
+      high.textContent = `${Math.round(day.temperatureMax)}°`;
+      const low = document.createElement("span");
+      low.textContent = `${Math.round(day.temperatureMin)}°`;
+      temperatures.append(high, " / ", low);
+      const darkSurface = presentation.scene === "thunderstorm";
+      setTemperatureColor(high, day.temperatureMax, darkSurface);
+      setTemperatureColor(low, day.temperatureMin, darkSurface);
       setTemperatureTint(card, (day.temperatureMax + day.temperatureMin) / 2);
       card.append(
         heading,
@@ -800,7 +817,15 @@ export class CityManager {
         setTemperatureTint(sticker, forecast.current.temperature);
         sticker.dataset.weather = presentation.scene;
         sticker.dataset.daylight = isDay ? "day" : "night";
-        weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;
+        const darkSurface = !isDay || presentation.scene === "thunderstorm";
+        const currentTemperature = document.createElement("span");
+        currentTemperature.textContent = `${Math.round(forecast.current.temperature)}°`;
+        setTemperatureColor(
+          currentTemperature,
+          forecast.current.temperature,
+          darkSurface,
+        );
+        weather.append(`${presentation.label} · `, currentTemperature);
 
         localTimeLabel = document.createElement("p");
         localTimeLabel.className = "city-sticker__time";
@@ -824,13 +849,24 @@ export class CityManager {
 
         outlook = document.createElement("p");
         outlook.className = "city-sticker__outlook";
-        outlook.textContent = [
+        [
           ["Сегодня", forecast.today],
           ["Завтра", forecast.tomorrow],
           ["Послезавтра", forecast.dayAfterTomorrow],
-        ].map(([label, day]) => (
-          `${label}: ${Math.round(day.temperatureMax)}° / ${Math.round(day.temperatureMin)}°`
-        )).join(" · ");
+        ].forEach(([label, day], index) => {
+          if (index > 0) {
+            outlook.append(" · ");
+          }
+
+          outlook.append(`${label}: `);
+          const high = document.createElement("span");
+          high.textContent = `${Math.round(day.temperatureMax)}°`;
+          const low = document.createElement("span");
+          low.textContent = `${Math.round(day.temperatureMin)}°`;
+          setTemperatureColor(high, day.temperatureMax, darkSurface);
+          setTemperatureColor(low, day.temperatureMin, darkSurface);
+          outlook.append(high, " / ", low);
+        });
       } else {
         weather.textContent = "Прогноз пока недоступен.";
       }

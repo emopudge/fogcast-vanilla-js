@@ -666,11 +666,34 @@ main {
   gap: clamp(10px, 2vw, 20px);
 }
 
-.weather-card__temperature > span {
+.weather-card__temperature-reading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.weather-card__temperature-reading > span {
   font-size: clamp(5rem, 13vw, 8rem);
   font-weight: 400;
   letter-spacing: -0.105em;
   line-height: 0.9;
+}
+
+.temperature-value {
+  color: var(--temperature-ink, var(--color-ink));
+  transition: color 450ms ease;
+}
+
+.temperature-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 0.58rem;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .weather-icon {
@@ -800,9 +823,13 @@ main {
 }
 
 .forecast-day__temperature span {
-  color: var(--color-muted);
   font-size: 0.92rem;
   font-weight: 400;
+}
+
+.city-sticker__outlook .temperature-value,
+.city-detail__day .city-detail__day-temperatures .temperature-value {
+  color: var(--temperature-ink, var(--color-ink));
 }
 
 .city-stickers {
@@ -1662,7 +1689,7 @@ main {
     margin-top: -12px;
   }
 
-  .weather-card__temperature > span {
+  .weather-card__temperature-reading > span {
     font-size: clamp(4.5rem, 24vw, 6rem);
   }
 
