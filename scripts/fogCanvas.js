@@ -1,3 +1,5 @@
+const WIPE_HINT_STORAGE_KEY = "fogcast-wipe-hint-dismissed";
+
 /**
  * Управляет туманом на canvas и его стиранием мышью или касанием.
  */
@@ -19,6 +21,8 @@ export class FogCanvas {
     this.context = context;
     this.window = canvas.ownerDocument.defaultView;
     this.document = canvas.ownerDocument;
+    this.wipeHint = this.document.querySelector("#wipe-hint");
+    this.wipeHintDismissButton = this.wipeHint?.querySelector("#wipe-hint-dismiss");
     this.resizeObserver = null;
     this.droplets = [];
     this.width = 0;
@@ -40,6 +44,7 @@ export class FogCanvas {
     this.handleTouchStart = this.handleTouchStart.bind(this);
     this.handleTouchMove = this.handleTouchMove.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
+    this.dismissWipeHint = this.dismissWipeHint.bind(this);
   }
 
   /**
@@ -77,10 +82,12 @@ export class FogCanvas {
     this.document.addEventListener("touchend", this.handleTouchEnd, true);
     this.document.addEventListener("touchcancel", this.handleTouchEnd, true);
     this.window?.addEventListener("blur", this.handleMouseUp);
+    this.wipeHintDismissButton?.addEventListener("click", this.dismissWipeHint);
     this.document.body?.classList.add("fog-canvas-enabled");
 
     this.isInitialized = true;
     this.resize();
+    this.showWipeHint();
   }
 
   /**
@@ -169,10 +176,57 @@ export class FogCanvas {
     this.document.removeEventListener("touchmove", this.handleTouchMove, true);
     this.document.removeEventListener("touchend", this.handleTouchEnd, true);
     this.document.removeEventListener("touchcancel", this.handleTouchEnd, true);
+    this.wipeHintDismissButton?.removeEventListener("click", this.dismissWipeHint);
     this.document.body?.classList.remove("fog-canvas-enabled");
     this.cancelWipeFrame();
     this.cancelRefog();
     this.isInitialized = false;
+  }
+
+  /**
+   * Показывает подсказку только до первого взаимодействия с туманом.
+   */
+  showWipeHint() {
+    if (!(this.wipeHint instanceof HTMLElement)) {
+      return;
+    }
+
+    try {
+      this.wipeHint.hidden = (
+        this.window.localStorage.getItem(WIPE_HINT_STORAGE_KEY) === "true"
+      );
+    } catch (error) {
+      this.window.console.error("Не удалось прочитать состояние подсказки.", error);
+      this.wipeHint.hidden = false;
+    }
+  }
+
+  /**
+   * Скрывает подсказку и запоминает, что пользователь её уже видел.
+   */
+  dismissWipeHint() {
+    if (!(this.wipeHint instanceof HTMLElement) || this.wipeHint.hidden) {
+      return;
+    }
+
+    this.wipeHint.hidden = true;
+    try {
+      this.window.localStorage.setItem(WIPE_HINT_STORAGE_KEY, "true");
+    } catch (error) {
+      this.window.console.error("Не удалось сохранить состояние подсказки.", error);
+    }
+  }
+
+  /**
+   * Проверяет, начался ли жест на кнопке закрытия подсказки.
+   * @param {EventTarget | null} target Цель события.
+   * @returns {boolean} Начался ли жест на кнопке.
+   */
+  isHintDismissTarget(target) {
+    return (
+      target instanceof Node
+      && this.wipeHintDismissButton?.contains(target) === true
+    );
   }
 
   /**
@@ -278,6 +332,7 @@ export class FogCanvas {
    * @param {number} clientY Координата указателя по вертикали.
    */
   startWiping(clientX, clientY) {
+    this.dismissWipeHint();
     this.isWiping = true;
     this.lastPoint = null;
     this.document.body?.classList.add("fog-canvas-wiping");
@@ -386,7 +441,7 @@ export class FogCanvas {
    * @param {MouseEvent} event Событие мыши.
    */
   handleMouseDown(event) {
-    if (event.button !== 0) {
+    if (event.button !== 0 || this.isHintDismissTarget(event.target)) {
       return;
     }
 
@@ -417,7 +472,11 @@ export class FogCanvas {
    * @param {TouchEvent} event Событие касания.
    */
   handleTouchStart(event) {
-    if (this.isWiping || event.changedTouches.length === 0) {
+    if (
+      this.isWiping
+      || event.changedTouches.length === 0
+      || this.isHintDismissTarget(event.target)
+    ) {
       return;
     }
 
