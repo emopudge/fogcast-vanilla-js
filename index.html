@@ -115,6 +115,21 @@
       <canvas id="fog-canvas"></canvas>
     </div>
 
+    <aside class="wipe-hint" id="wipe-hint" role="note" aria-labelledby="wipe-hint-title" hidden>
+      <div>
+        <h2 class="wipe-hint__title" id="wipe-hint-title">Запотело!</h2>
+        <p>Проведите тряпкой по стеклу, чтобы стереть туман и увидеть прогноз.</p>
+      </div>
+      <button
+        class="wipe-hint__dismiss"
+        id="wipe-hint-dismiss"
+        type="button"
+        aria-label="Скрыть подсказку"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </aside>
+
     <div class="state-layer" id="states" aria-live="polite" aria-atomic="true">
       <div class="state-message state-message--loading" id="loading-state" role="status" hidden>
         <span class="state-message__spinner" aria-hidden="true"></span>
@@ -128,5 +143,6 @@
     </div>
 
     <script type="module" src="scripts/fogCanvas.js"></script>
+    <script type="module" src="scripts/cityManager.js"></script>
   </body>
 </html>
