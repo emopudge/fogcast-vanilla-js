@@ -204,7 +204,7 @@ button {
 }
 
 body.fog-canvas-enabled {
-  cursor: url("../assets/icons/cloth-cursor-64.png") 6 2, grab;
+  cursor: url("../assets/icons/cloth-cursor-80.png") 8 3, grab;
 }
 
 body.fog-canvas-wiping {
@@ -217,14 +217,14 @@ body.fog-canvas-wiping {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+.settings-menu > summary:focus-visible {
   outline: 3px solid rgb(214 154 88 / 72%);
   outline-offset: 3px;
 }
 
 .app-shell {
   position: relative;
-  z-index: 1;
   width: min(var(--content-width), calc(100% - 48px));
   margin: 0 auto;
   padding: 36px 0 72px;
@@ -241,6 +241,96 @@ input:focus-visible {
 
 .app-header {
   margin-bottom: clamp(40px, 8vh, 84px);
+}
+
+.header-actions {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-menu {
+  position: relative;
+}
+
+.settings-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.settings-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.button--settings {
+  min-height: 46px;
+  padding: 0 14px;
+  border-color: rgb(255 255 255 / 54%);
+  background: rgb(246 250 251 / 88%);
+  box-shadow: 0 10px 24px rgb(18 37 47 / 10%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  cursor: pointer;
+}
+
+.button--settings svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.settings-panel {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid rgb(255 255 255 / 76%);
+  border-radius: 20px;
+  color: #182b36;
+  background: rgb(247 250 251 / 94%);
+  box-shadow: 0 20px 60px rgb(20 39 50 / 20%);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.settings-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent-dark);
+  cursor: pointer;
+}
+
+.settings-description,
+.settings-status {
+  margin: 12px 0 0;
+  color: #657984;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.settings-status {
+  color: var(--color-error);
 }
 
 .app-heading h1,
@@ -892,6 +982,23 @@ main {
   .button--refresh {
     min-height: 42px;
     padding: 0 12px;
+  }
+
+  .button--settings {
+    width: 42px;
+    min-height: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .settings-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
   }
 
   .weather-card__hero {

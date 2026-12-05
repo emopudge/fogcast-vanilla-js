@@ -1,4 +1,6 @@
 const WIPE_HINT_STORAGE_KEY = "fogcast-wipe-hint-dismissed";
+const FOG_ENABLED_STORAGE_KEY = "fogcast-fog-enabled";
+const WIPE_RADIUS = 78;
 
 export class FogCanvas {
   /**
@@ -20,6 +22,14 @@ export class FogCanvas {
     this.document = canvas.ownerDocument;
     this.wipeHint = this.document.querySelector("#wipe-hint");
     this.wipeHintDismissButton = this.wipeHint?.querySelector("#wipe-hint-dismiss");
+    this.fogEnabledToggle = this.document.querySelector("#fog-enabled-toggle");
+    this.fogSettingStatus = this.document.querySelector("#fog-setting-status");
+    if (!(this.fogEnabledToggle instanceof HTMLInputElement)) {
+      throw new Error("Не найдена настройка тумана.");
+    }
+    if (!(this.fogSettingStatus instanceof HTMLElement)) {
+      throw new Error("Не найдено сообщение о сохранении настройки тумана.");
+    }
     this.resizeObserver = null;
     this.droplets = [];
     this.width = 0;
@@ -33,6 +43,7 @@ export class FogCanvas {
     this.refogFrame = null;
     this.refogResolve = null;
     this.isInitialized = false;
+    this.isFogEnabled = true;
 
     this.resize = this.resize.bind(this);
     this.handleMouseDown = this.handleMouseDown.bind(this);
@@ -42,6 +53,7 @@ export class FogCanvas {
     this.handleTouchMove = this.handleTouchMove.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
     this.dismissWipeHint = this.dismissWipeHint.bind(this);
+    this.handleFogSettingChange = this.handleFogSettingChange.bind(this);
   }
 
   init() {
@@ -53,6 +65,10 @@ export class FogCanvas {
     if (!wrapper) {
       throw new Error("Для fog canvas нужен родительский контейнер.");
     }
+
+    this.isFogEnabled = this.readFogPreference();
+    this.fogEnabledToggle.checked = this.isFogEnabled;
+    this.fogEnabledToggle.addEventListener("change", this.handleFogSettingChange);
 
     const ResizeObserverClass = this.window?.ResizeObserver;
     if (ResizeObserverClass) {
@@ -77,7 +93,7 @@ export class FogCanvas {
     this.document.addEventListener("touchcancel", this.handleTouchEnd, true);
     this.window?.addEventListener("blur", this.handleMouseUp);
     this.wipeHintDismissButton?.addEventListener("click", this.dismissWipeHint);
-    this.document.body?.classList.add("fog-canvas-enabled");
+    this.document.body?.classList.toggle("fog-canvas-enabled", this.isFogEnabled);
 
     this.isInitialized = true;
     this.resize();
@@ -89,7 +105,11 @@ export class FogCanvas {
    * @param {number} y
    * @param {number} radius
    */
-  wipe(x, y, radius = 46) {
+  wipe(x, y, radius = WIPE_RADIUS) {
+    if (!this.isFogEnabled) {
+      return;
+    }
+
     const gradient = this.context.createRadialGradient(
       x,
       y,
@@ -117,6 +137,11 @@ export class FogCanvas {
    */
   refog(duration = 1200) {
     this.cancelRefog();
+
+    if (!this.isFogEnabled) {
+      this.renderFog(0);
+      return Promise.resolve();
+    }
 
     const prefersReducedMotion = this.window?.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -166,6 +191,7 @@ export class FogCanvas {
     this.document.removeEventListener("touchend", this.handleTouchEnd, true);
     this.document.removeEventListener("touchcancel", this.handleTouchEnd, true);
     this.wipeHintDismissButton?.removeEventListener("click", this.dismissWipeHint);
+    this.fogEnabledToggle.removeEventListener("change", this.handleFogSettingChange);
     this.document.body?.classList.remove("fog-canvas-enabled");
     this.cancelWipeFrame();
     this.cancelRefog();
@@ -174,6 +200,10 @@ export class FogCanvas {
 
   showWipeHint() {
     if (!(this.wipeHint instanceof HTMLElement)) {
+      return;
+    }
+    if (!this.isFogEnabled) {
+      this.wipeHint.hidden = true;
       return;
     }
 
@@ -200,6 +230,49 @@ export class FogCanvas {
     }
   }
 
+  readFogPreference() {
+    try {
+      this.fogSettingStatus.textContent = "";
+      return this.window.localStorage.getItem(FOG_ENABLED_STORAGE_KEY) !== "false";
+    } catch (error) {
+      this.reportFogPreferenceError(error);
+      return true;
+    }
+  }
+
+  handleFogSettingChange() {
+    this.isFogEnabled = this.fogEnabledToggle.checked;
+
+    if (this.isFogEnabled) {
+      this.document.body?.classList.add("fog-canvas-enabled");
+      this.renderFog(1);
+      this.showWipeHint();
+    } else {
+      this.document.body?.classList.remove("fog-canvas-enabled");
+      this.stopWiping();
+      this.cancelRefog();
+      this.renderFog(0);
+      if (this.wipeHint instanceof HTMLElement) {
+        this.wipeHint.hidden = true;
+      }
+    }
+
+    try {
+      this.window.localStorage.setItem(
+        FOG_ENABLED_STORAGE_KEY,
+        String(this.isFogEnabled),
+      );
+      this.fogSettingStatus.textContent = "";
+    } catch (error) {
+      this.reportFogPreferenceError(error);
+    }
+  }
+
+  reportFogPreferenceError(error) {
+    this.window?.console.error("Не удалось сохранить настройку тумана.", error);
+    this.fogSettingStatus.textContent = "Не удалось сохранить настройку в этом браузере.";
+  }
+
   /**
    * @param {EventTarget | null} target
    * @returns {boolean}
@@ -208,6 +281,15 @@ export class FogCanvas {
     return (
       target instanceof Node
       && this.wipeHintDismissButton?.contains(target) === true
+    );
+  }
+
+  isInteractiveTarget(target) {
+    return (
+      target instanceof Element
+      && target.closest(
+        "button, input, select, textarea, label, summary, a, [role='option'], [contenteditable='true']",
+      ) !== null
     );
   }
 
@@ -233,7 +315,7 @@ export class FogCanvas {
     this.canvas.height = Math.round(height * pixelRatio);
     this.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     this.createDroplets();
-    this.renderFog(1);
+    this.renderFog(this.isFogEnabled ? 1 : 0);
   }
 
   createDroplets() {
@@ -306,6 +388,10 @@ export class FogCanvas {
    * @param {number} clientY
    */
   startWiping(clientX, clientY) {
+    if (!this.isFogEnabled) {
+      return;
+    }
+
     this.dismissWipeHint();
     this.isWiping = true;
     this.lastPoint = null;
@@ -339,12 +425,16 @@ export class FogCanvas {
    * @param {number} clientY
    */
   wipeAt(clientX, clientY) {
+    if (!this.isFogEnabled) {
+      return;
+    }
+
     const bounds = this.canvas.getBoundingClientRect();
     const point = {
       x: clientX - bounds.left,
       y: clientY - bounds.top,
     };
-    const radius = 46;
+    const radius = WIPE_RADIUS;
 
     if (this.lastPoint) {
       const distance = Math.hypot(
@@ -403,7 +493,12 @@ export class FogCanvas {
    * @param {MouseEvent} event
    */
   handleMouseDown(event) {
-    if (event.button !== 0 || this.isHintDismissTarget(event.target)) {
+    if (
+      !this.isFogEnabled
+      || event.button !== 0
+      || this.isHintDismissTarget(event.target)
+      || this.isInteractiveTarget(event.target)
+    ) {
       return;
     }
 
@@ -430,9 +525,11 @@ export class FogCanvas {
    */
   handleTouchStart(event) {
     if (
-      this.isWiping
+      !this.isFogEnabled
+      || this.isWiping
       || event.changedTouches.length === 0
       || this.isHintDismissTarget(event.target)
+      || this.isInteractiveTarget(event.target)
     ) {
       return;
     }

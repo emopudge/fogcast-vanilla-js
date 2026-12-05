@@ -61,15 +61,34 @@
           <p class="eyebrow">Погода за стеклом</p>
           <h1>FogCast</h1>
         </div>
-        <button
-          class="button button--refresh"
-          id="refresh-button"
-          type="button"
-          aria-label="Обновить прогноз погоды"
-        >
-          <span aria-hidden="true">↻</span>
-          Обновить
-        </button>
+        <div class="header-actions">
+          <button
+            class="button button--refresh"
+            id="refresh-button"
+            type="button"
+            aria-label="Обновить прогноз погоды"
+          >
+            <span aria-hidden="true">↻</span>
+            Обновить
+          </button>
+          <details class="settings-menu">
+            <summary class="button button--settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
+                <path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.9a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path>
+              </svg>
+              <span class="settings-label">Настройки</span>
+            </summary>
+            <div class="settings-panel">
+              <label class="settings-option" for="fog-enabled-toggle">
+                <input id="fog-enabled-toggle" type="checkbox" checked>
+                <span>Туман при каждом входе</span>
+              </label>
+              <p class="settings-description">Выключите, чтобы сразу видеть прогноз. Выбор сохранится в этом браузере.</p>
+              <p class="settings-status" id="fog-setting-status" aria-live="polite"></p>
+            </div>
+          </details>
+        </div>
       </header>
 
       <main>
@@ -184,7 +203,7 @@
     <aside class="wipe-hint" id="wipe-hint" role="note" aria-labelledby="wipe-hint-title" hidden>
       <div>
         <h2 class="wipe-hint__title" id="wipe-hint-title">Запотело!</h2>
-        <p>Проведите тряпкой по стеклу, чтобы стереть туман и увидеть прогноз.</p>
+        <p>Проведите тряпкой по стеклу, чтобы стереть туман и увидеть прогноз. Если туман надоел, отключите его в настройках.</p>
       </div>
       <button
         class="wipe-hint__dismiss"
