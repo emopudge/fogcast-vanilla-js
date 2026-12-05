@@ -1,0 +1,468 @@
+/**
+ * Управляет туманом на canvas и его стиранием мышью или касанием.
+ */
+export class FogCanvas {
+  /**
+   * @param {HTMLCanvasElement} canvas Элемент canvas для слоя тумана.
+   */
+  constructor(canvas) {
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      throw new TypeError("Для FogCanvas нужен HTMLCanvasElement.");
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Не удалось создать 2D-контекст для canvas.");
+    }
+
+    this.canvas = canvas;
+    this.context = context;
+    this.window = canvas.ownerDocument.defaultView;
+    this.document = canvas.ownerDocument;
+    this.resizeObserver = null;
+    this.droplets = [];
+    this.width = 0;
+    this.height = 0;
+    this.pixelRatio = 1;
+    this.isWiping = false;
+    this.activeTouchId = null;
+    this.lastPoint = null;
+    this.pendingPoint = null;
+    this.wipeFrame = null;
+    this.refogFrame = null;
+    this.refogResolve = null;
+    this.isInitialized = false;
+
+    this.resize = this.resize.bind(this);
+    this.handleMouseDown = this.handleMouseDown.bind(this);
+    this.handleMouseMove = this.handleMouseMove.bind(this);
+    this.handleMouseUp = this.handleMouseUp.bind(this);
+    this.handleTouchStart = this.handleTouchStart.bind(this);
+    this.handleTouchMove = this.handleTouchMove.bind(this);
+    this.handleTouchEnd = this.handleTouchEnd.bind(this);
+  }
+
+  /**
+   * Настраивает размер canvas, туман и обработчики ввода.
+   */
+  init() {
+    if (this.isInitialized) {
+      return;
+    }
+
+    const wrapper = this.canvas.parentElement;
+    if (!wrapper) {
+      throw new Error("Для fog canvas нужен родительский контейнер.");
+    }
+
+    const ResizeObserverClass = this.window?.ResizeObserver;
+    if (ResizeObserverClass) {
+      this.resizeObserver = new ResizeObserverClass(this.resize);
+      this.resizeObserver.observe(wrapper);
+    } else {
+      this.window?.addEventListener("resize", this.resize);
+    }
+
+    this.document.addEventListener("mousedown", this.handleMouseDown, true);
+    this.document.addEventListener("mousemove", this.handleMouseMove, true);
+    this.document.addEventListener("mouseup", this.handleMouseUp, true);
+    this.document.addEventListener("touchstart", this.handleTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    this.document.addEventListener("touchmove", this.handleTouchMove, {
+      capture: true,
+      passive: true,
+    });
+    this.document.addEventListener("touchend", this.handleTouchEnd, true);
+    this.document.addEventListener("touchcancel", this.handleTouchEnd, true);
+    this.window?.addEventListener("blur", this.handleMouseUp);
+    this.document.body?.classList.add("fog-canvas-enabled");
+
+    this.isInitialized = true;
+    this.resize();
+  }
+
+  /**
+   * Стирает круглую область тумана в координатах canvas.
+   * @param {number} x Горизонтальная координата.
+   * @param {number} y Вертикальная координата.
+   * @param {number} radius Радиус стирания.
+   */
+  wipe(x, y, radius = 46) {
+    const gradient = this.context.createRadialGradient(
+      x,
+      y,
+      radius * 0.08,
+      x,
+      y,
+      radius,
+    );
+    gradient.addColorStop(0, "rgba(0, 0, 0, 1)");
+    gradient.addColorStop(0.68, "rgba(0, 0, 0, 0.88)");
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+    this.context.save();
+    this.context.globalCompositeOperation = "destination-out";
+    this.context.fillStyle = gradient;
+    this.context.beginPath();
+    this.context.arc(x, y, radius, 0, Math.PI * 2);
+    this.context.fill();
+    this.context.restore();
+  }
+
+  /**
+   * Постепенно возвращает туман и анимирует появление капель.
+   * @param {number} duration Длительность анимации в миллисекундах.
+   * @returns {Promise<void>} Завершается после появления тумана.
+   */
+  refog(duration = 1200) {
+    this.cancelRefog();
+
+    const prefersReducedMotion = this.window?.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReducedMotion || duration <= 0) {
+      this.renderFog(1);
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve) => {
+      let startTime;
+      this.refogResolve = resolve;
+
+      const animate = (timestamp) => {
+        startTime ??= timestamp;
+        const progress = Math.min((timestamp - startTime) / duration, 1);
+        const easedProgress = 1 - (1 - progress) ** 3;
+        this.renderFog(easedProgress);
+
+        if (progress < 1) {
+          this.refogFrame = this.window.requestAnimationFrame(animate);
+          return;
+        }
+
+        this.refogFrame = null;
+        this.refogResolve = null;
+        resolve();
+      };
+
+      this.refogFrame = this.window.requestAnimationFrame(animate);
+    });
+  }
+
+  /**
+   * Удаляет обработчики и освобождает наблюдатель размеров.
+   */
+  destroy() {
+    if (!this.isInitialized) {
+      return;
+    }
+
+    this.resizeObserver?.disconnect();
+    this.window?.removeEventListener("resize", this.resize);
+    this.window?.removeEventListener("blur", this.handleMouseUp);
+    this.document.removeEventListener("mousedown", this.handleMouseDown, true);
+    this.document.removeEventListener("mousemove", this.handleMouseMove, true);
+    this.document.removeEventListener("mouseup", this.handleMouseUp, true);
+    this.document.removeEventListener("touchstart", this.handleTouchStart, true);
+    this.document.removeEventListener("touchmove", this.handleTouchMove, true);
+    this.document.removeEventListener("touchend", this.handleTouchEnd, true);
+    this.document.removeEventListener("touchcancel", this.handleTouchEnd, true);
+    this.document.body?.classList.remove("fog-canvas-enabled");
+    this.cancelWipeFrame();
+    this.cancelRefog();
+    this.isInitialized = false;
+  }
+
+  /**
+   * Подгоняет backing store под размер контейнера и плотность экрана.
+   */
+  resize() {
+    const bounds = this.canvas.getBoundingClientRect();
+    const width = bounds.width;
+    const height = bounds.height;
+    const pixelRatio = Math.min(this.window?.devicePixelRatio || 1, 2);
+
+    if (
+      width === this.width
+      && height === this.height
+      && pixelRatio === this.pixelRatio
+    ) {
+      return;
+    }
+
+    this.cancelRefog();
+    this.width = width;
+    this.height = height;
+    this.pixelRatio = pixelRatio;
+    this.canvas.width = Math.round(width * pixelRatio);
+    this.canvas.height = Math.round(height * pixelRatio);
+    this.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    this.createDroplets();
+    this.renderFog(1);
+  }
+
+  /**
+   * Создаёт случайное распределение конденсата на стекле.
+   */
+  createDroplets() {
+    const area = this.width * this.height;
+    const count = Math.min(Math.max(Math.ceil(area / 3200), 140), 650);
+
+    this.droplets = Array.from({ length: count }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      radius: 5 + Math.random() * 20,
+      opacity: 0.1 + Math.random() * 0.2,
+      delay: Math.random() * 0.55,
+    }));
+  }
+
+  /**
+   * Рисует полупрозрачную основу и капли заданной степени проявления.
+   * @param {number} progress Доля проявившегося тумана от 0 до 1.
+   */
+  renderFog(progress) {
+    const context = this.context;
+    context.clearRect(0, 0, this.width, this.height);
+    if (progress <= 0) {
+      return;
+    }
+
+    context.save();
+    context.globalAlpha = progress;
+    const fogGradient = context.createLinearGradient(0, 0, this.width, this.height);
+    fogGradient.addColorStop(0, "rgba(218, 231, 234, 0.95)");
+    fogGradient.addColorStop(0.5, "rgba(226, 236, 238, 0.92)");
+    fogGradient.addColorStop(1, "rgba(206, 222, 226, 0.94)");
+    context.fillStyle = fogGradient;
+    context.fillRect(0, 0, this.width, this.height);
+    context.restore();
+
+    this.droplets.forEach((droplet) => {
+      const dropletProgress = Math.min(
+        Math.max((progress - droplet.delay) / (1 - droplet.delay), 0),
+        1,
+      );
+      if (dropletProgress === 0) {
+        return;
+      }
+
+      const radius = droplet.radius * (0.25 + 0.75 * dropletProgress);
+      const gradient = context.createRadialGradient(
+        droplet.x - radius * 0.25,
+        droplet.y - radius * 0.3,
+        0,
+        droplet.x,
+        droplet.y,
+        radius,
+      );
+      gradient.addColorStop(0, "rgba(255, 255, 255, 0.46)");
+      gradient.addColorStop(0.45, "rgba(255, 255, 255, 0.14)");
+      gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+      context.save();
+      context.globalAlpha = droplet.opacity * progress;
+      context.fillStyle = gradient;
+      context.beginPath();
+      context.arc(droplet.x, droplet.y, radius, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+  }
+
+  /**
+   * Начинает стирание и запоминает точку на поверхности стекла.
+   * @param {number} clientX Координата указателя по горизонтали.
+   * @param {number} clientY Координата указателя по вертикали.
+   */
+  startWiping(clientX, clientY) {
+    this.isWiping = true;
+    this.lastPoint = null;
+    this.document.body?.classList.add("fog-canvas-wiping");
+    this.wipeAt(clientX, clientY);
+  }
+
+  /**
+   * Добавляет точку движения в очередь, чтобы ограничить частоту отрисовки.
+   * @param {number} clientX Координата указателя по горизонтали.
+   * @param {number} clientY Координата указателя по вертикали.
+   */
+  queueWipe(clientX, clientY) {
+    this.pendingPoint = { clientX, clientY };
+    if (this.wipeFrame !== null) {
+      return;
+    }
+
+    this.wipeFrame = this.window.requestAnimationFrame(() => {
+      this.wipeFrame = null;
+      if (!this.pendingPoint || !this.isWiping) {
+        return;
+      }
+
+      this.wipeAt(this.pendingPoint.clientX, this.pendingPoint.clientY);
+      this.pendingPoint = null;
+    });
+  }
+
+  /**
+   * Преобразует координаты окна в координаты canvas и соединяет следы.
+   * @param {number} clientX Координата указателя по горизонтали.
+   * @param {number} clientY Координата указателя по вертикали.
+   */
+  wipeAt(clientX, clientY) {
+    const bounds = this.canvas.getBoundingClientRect();
+    const point = {
+      x: clientX - bounds.left,
+      y: clientY - bounds.top,
+    };
+    const radius = 46;
+
+    if (this.lastPoint) {
+      const distance = Math.hypot(
+        point.x - this.lastPoint.x,
+        point.y - this.lastPoint.y,
+      );
+      const steps = Math.ceil(distance / (radius * 0.4));
+      for (let step = 1; step <= steps; step += 1) {
+        const progress = step / steps;
+        this.wipe(
+          this.lastPoint.x + (point.x - this.lastPoint.x) * progress,
+          this.lastPoint.y + (point.y - this.lastPoint.y) * progress,
+          radius,
+        );
+      }
+    } else {
+      this.wipe(point.x, point.y, radius);
+    }
+
+    this.lastPoint = point;
+  }
+
+  /**
+   * Завершает текущий жест стирания.
+   */
+  stopWiping() {
+    if (this.pendingPoint) {
+      this.wipeAt(this.pendingPoint.clientX, this.pendingPoint.clientY);
+    }
+
+    this.isWiping = false;
+    this.activeTouchId = null;
+    this.lastPoint = null;
+    this.pendingPoint = null;
+    this.document.body?.classList.remove("fog-canvas-wiping");
+    this.cancelWipeFrame();
+  }
+
+  /**
+   * Отменяет запланированный кадр стирания.
+   */
+  cancelWipeFrame() {
+    if (this.wipeFrame !== null) {
+      this.window.cancelAnimationFrame(this.wipeFrame);
+      this.wipeFrame = null;
+    }
+  }
+
+  /**
+   * Останавливает анимацию запотевания и завершает ожидающий Promise.
+   */
+  cancelRefog() {
+    if (this.refogFrame !== null) {
+      this.window.cancelAnimationFrame(this.refogFrame);
+      this.refogFrame = null;
+    }
+
+    if (this.refogResolve) {
+      this.refogResolve();
+      this.refogResolve = null;
+    }
+  }
+
+  /**
+   * Обрабатывает нажатие основной кнопки мыши.
+   * @param {MouseEvent} event Событие мыши.
+   */
+  handleMouseDown(event) {
+    if (event.button !== 0) {
+      return;
+    }
+
+    this.startWiping(event.clientX, event.clientY);
+  }
+
+  /**
+   * Обрабатывает движение мыши во время зажатой кнопки.
+   * @param {MouseEvent} event Событие мыши.
+   */
+  handleMouseMove(event) {
+    if (this.isWiping && event.buttons === 1) {
+      this.queueWipe(event.clientX, event.clientY);
+    }
+  }
+
+  /**
+   * Завершает жест мыши.
+   */
+  handleMouseUp() {
+    if (this.activeTouchId === null) {
+      this.stopWiping();
+    }
+  }
+
+  /**
+   * Начинает стирание первым касанием.
+   * @param {TouchEvent} event Событие касания.
+   */
+  handleTouchStart(event) {
+    if (this.isWiping || event.changedTouches.length === 0) {
+      return;
+    }
+
+    const touch = event.changedTouches[0];
+    this.activeTouchId = touch.identifier;
+    this.startWiping(touch.clientX, touch.clientY);
+  }
+
+  /**
+   * Обрабатывает движение активного касания.
+   * @param {TouchEvent} event Событие касания.
+   */
+  handleTouchMove(event) {
+    if (this.activeTouchId === null) {
+      return;
+    }
+
+    const touch = Array.from(event.changedTouches).find(
+      ({ identifier }) => identifier === this.activeTouchId,
+    );
+    if (touch) {
+      this.queueWipe(touch.clientX, touch.clientY);
+    }
+  }
+
+  /**
+   * Завершает стирание при отпускании или отмене касания.
+   * @param {TouchEvent} event Событие касания.
+   */
+  handleTouchEnd(event) {
+    if (
+      this.activeTouchId !== null
+      && Array.from(event.changedTouches).some(
+        ({ identifier }) => identifier === this.activeTouchId,
+      )
+    ) {
+      this.stopWiping();
+    }
+  }
+}
+
+const canvas = document.querySelector("#fog-canvas");
+if (!canvas) {
+  throw new Error("Не найден canvas для слоя тумана.");
+}
+
+const fogCanvas = new FogCanvas(canvas);
+fogCanvas.init();

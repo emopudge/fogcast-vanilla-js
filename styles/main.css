@@ -52,6 +52,19 @@ button {
   color: inherit;
 }
 
+body.fog-canvas-enabled {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath fill='%23f8faf8' stroke='%234b7180' stroke-width='2' stroke-linejoin='round' d='M13 17V8a3 3 0 0 1 6 0v9-5a3 3 0 0 1 6 0v6-3a3 3 0 0 1 6 0v7c0 7-4 11-11 11h-2c-4 0-7-2-9-5l-3-5a3 3 0 0 1 5-3l2 2z'/%3E%3C/svg%3E") 12 8, grab;
+}
+
+body.fog-canvas-wiping {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.city-form input {
+  cursor: text;
+}
+
 button:focus-visible,
 input:focus-visible {
   outline: 3px solid rgb(214 154 88 / 72%);
@@ -344,6 +357,7 @@ main {
   z-index: 10;
   inset: 0;
   overflow: hidden;
+  /* События проходят к кнопкам, а стирание тумана отслеживается на документе. */
   pointer-events: none;
   animation: fog-appear 900ms ease-out both;
 }
