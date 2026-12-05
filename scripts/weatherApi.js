@@ -6,13 +6,10 @@ const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
 const REQUEST_TIMEOUT_MS = 10000;
 
-/**
- * Ошибка запроса к Open-Meteo с кодом для отображения в интерфейсе.
- */
 export class WeatherApiError extends Error {
   /**
-   * @param {string} message Понятное описание ошибки.
-   * @param {WeatherApiErrorCode} code Машиночитаемый тип ошибки.
+   * @param {string} message
+   * @param {WeatherApiErrorCode} code
    */
   constructor(message, code) {
     super(message);
@@ -22,9 +19,8 @@ export class WeatherApiError extends Error {
 }
 
 /**
- * Загружает JSON и различает сетевые ошибки, тайм-аут и неверный ответ API.
- * @param {URL} url Адрес запроса Open-Meteo.
- * @returns {Promise<Object>} Ответ API.
+ * @param {URL} url
+ * @returns {Promise<Object>}
  */
 async function fetchJson(url) {
   const controller = new AbortController();
@@ -67,17 +63,16 @@ async function fetchJson(url) {
 }
 
 /**
- * Загружает прогноз на три дня по координатам.
- * @param {number} latitude Широта от -90 до 90.
- * @param {number} longitude Долгота от -180 до 180.
- * @param {{name?: string, country?: string} | null} [location] Название города, если оно известно.
+ * @param {number} latitude
+ * @param {number} longitude
+ * @param {{name?: string, country?: string} | null} [location]
  * @returns {Promise<{
  *   city: string,
  *   country: string | null,
  *   today: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
  *   tomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
  *   dayAfterTomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number}
- * }>} Прогноз и сведения о местоположении.
+ *   }>}
  */
 export async function getForecastByCoords(
   latitude,
@@ -147,8 +142,7 @@ export async function getForecastByCoords(
 }
 
 /**
- * Ищет города для списка автодополнения.
- * @param {string} query Название для поиска.
+ * @param {string} query
  * @returns {Promise<Array<{
  *   id: number,
  *   name: string,
@@ -156,7 +150,7 @@ export async function getForecastByCoords(
  *   admin1: string,
  *   latitude: number,
  *   longitude: number
- * }>>} Список найденных мест.
+ *   }>>}
  */
 export async function searchCity(query) {
   if (typeof query !== "string") {

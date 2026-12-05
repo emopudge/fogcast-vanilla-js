@@ -3,9 +3,6 @@ import { searchCity } from "./weatherApi.js";
 const AUTOCOMPLETE_DELAY_MS = 300;
 const MAX_ADDITIONAL_CITIES = 5;
 
-/**
- * Управляет поиском, выбором и удалением дополнительных городов.
- */
 export class CityManager {
   constructor({ search = searchCity } = {}) {
     const form = document.querySelector("#city-form");
@@ -49,9 +46,6 @@ export class CityManager {
     this.handleOutsidePointerDown = this.handleOutsidePointerDown.bind(this);
   }
 
-  /**
-   * Подключает обработчики формы и отрисовывает начальное состояние.
-   */
   init() {
     if (this.isInitialized) {
       return;
@@ -69,9 +63,6 @@ export class CityManager {
     this.isInitialized = true;
   }
 
-  /**
-   * Отсоединяет обработчики и отменяет ожидающий поиск.
-   */
   destroy() {
     if (!this.isInitialized) {
       return;
@@ -90,16 +81,12 @@ export class CityManager {
   }
 
   /**
-   * Возвращает копии добавленных городов для последующего хранения.
-   * @returns {Array<object>} Добавленные города.
+   * @returns {Array<object>}
    */
   getCities() {
     return this.cities.map((city) => ({ ...city }));
   }
 
-  /**
-   * Сбрасывает выбранный вариант и запускает поиск с debounce.
-   */
   handleInput() {
     this.selectedCity = null;
     this.clearError();
@@ -119,9 +106,6 @@ export class CityManager {
     }, AUTOCOMPLETE_DELAY_MS);
   }
 
-  /**
-   * Отменяет debounce и делает ответы предыдущего ввода неактуальными.
-   */
   cancelPendingSearch() {
     this.searchSequence += 1;
     clearTimeout(this.searchTimer);
@@ -130,9 +114,8 @@ export class CityManager {
   }
 
   /**
-   * Загружает варианты и игнорирует ответы от устаревших запросов.
-   * @param {string} query Поисковый запрос.
-   * @param {number} sequence Номер актуального ввода.
+   * @param {string} query
+   * @param {number} sequence
    */
   async loadSuggestions(query, sequence) {
     try {
@@ -157,9 +140,6 @@ export class CityManager {
     }
   }
 
-  /**
-   * Отрисовывает доступный список вариантов или сообщение об отсутствии городов.
-   */
   renderSuggestions() {
     this.listbox.replaceChildren();
     this.activeIndex = -1;
@@ -191,17 +171,13 @@ export class CityManager {
   }
 
   /**
-   * Обновляет видимость списка и состояние combobox для скринридеров.
-   * @param {boolean} visible Нужно ли показывать список.
+   * @param {boolean} visible
    */
   setSuggestionsVisible(visible) {
     this.listbox.hidden = !visible;
     this.input.setAttribute("aria-expanded", String(visible));
   }
 
-  /**
-   * Скрывает список вариантов и сбрасывает клавиатурный выбор.
-   */
   hideSuggestions() {
     this.setSuggestionsVisible(false);
     this.suggestions = [];
@@ -210,8 +186,7 @@ export class CityManager {
   }
 
   /**
-   * Выбирает вариант стрелками и подтверждает его клавишей Enter.
-   * @param {KeyboardEvent} event Событие клавиатуры.
+   * @param {KeyboardEvent} event
    */
   handleKeyDown(event) {
     if (event.key === "Escape") {
@@ -243,9 +218,6 @@ export class CityManager {
     }
   }
 
-  /**
-   * Обновляет активный вариант и aria-activedescendant.
-   */
   updateActiveOption() {
     const options = this.listbox.querySelectorAll('[role="option"][data-city-index]');
     options.forEach((option, index) => {
@@ -258,8 +230,7 @@ export class CityManager {
   }
 
   /**
-   * Обрабатывает выбор варианта мышью или касанием.
-   * @param {PointerEvent} event Событие указателя.
+   * @param {PointerEvent} event
    */
   handleSuggestionPointerDown(event) {
     if (!(event.target instanceof Element)) {
@@ -276,8 +247,7 @@ export class CityManager {
   }
 
   /**
-   * Запоминает только город, выбранный из списка.
-   * @param {number} index Индекс варианта.
+   * @param {number} index
    */
   selectCity(index) {
     const city = this.suggestions[index];
@@ -293,8 +263,7 @@ export class CityManager {
   }
 
   /**
-   * Проверяет выбор и добавляет город в список стикеров.
-   * @param {SubmitEvent} event Событие отправки формы.
+   * @param {SubmitEvent} event
    */
   handleSubmit(event) {
     event.preventDefault();
@@ -331,8 +300,7 @@ export class CityManager {
   }
 
   /**
-   * Удаляет город по нажатию на крестик его стикера.
-   * @param {MouseEvent} event Событие нажатия.
+   * @param {MouseEvent} event
    */
   handleRemoveClick(event) {
     if (!(event.target instanceof Element)) {
@@ -351,8 +319,7 @@ export class CityManager {
   }
 
   /**
-   * Закрывает список при нажатии за пределами формы.
-   * @param {PointerEvent} event Событие указателя.
+   * @param {PointerEvent} event
    */
   handleOutsidePointerDown(event) {
     if (event.target instanceof Node && !this.form.contains(event.target)) {
@@ -361,9 +328,6 @@ export class CityManager {
     }
   }
 
-  /**
-   * Отрисовывает добавленные города или начальное пустое состояние.
-   */
   renderCities() {
     this.container.replaceChildren();
     if (this.cities.length === 0) {
@@ -404,24 +368,17 @@ export class CityManager {
     });
   }
 
-  /**
-   * Обновляет лимит добавления городов.
-   */
   updateCityLimit() {
     this.submitButton.disabled = this.cities.length >= MAX_ADDITIONAL_CITIES;
   }
 
   /**
-   * Показывает ошибку формы под полем ввода.
-   * @param {string} message Текст ошибки.
+   * @param {string} message
    */
   setError(message) {
     this.error.textContent = message;
   }
 
-  /**
-   * Очищает сообщение об ошибке.
-   */
   clearError() {
     this.error.textContent = "";
   }

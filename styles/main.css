@@ -1,6 +1,5 @@
 :root {
   color-scheme: light;
-  /* Палитра холодного стекла, тумана и тёплого света. */
   --color-sky: #dcecf2;
   --color-glass: #f5fafb;
   --color-glass-strong: #ffffff;
@@ -12,10 +11,8 @@
   --color-error: #a64c4c;
   --color-border: rgb(77 110 124 / 16%);
   --shadow-card: 0 18px 48px rgb(52 83 96 / 12%);
-  /* Рукописный акцент сочетается с нейтральным системным шрифтом. */
   --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
   --font-heading: "Caveat", cursive;
-  /* Общие параметры стеклянных поверхностей и компоновки. */
   --glass-blur: blur(14px);
   --content-width: 1080px;
   --radius-card: 24px;
@@ -53,7 +50,7 @@ button {
 }
 
 body.fog-canvas-enabled {
-  cursor: url("../assets/icons/cloth-cursor.svg") 16 16, grab;
+  cursor: url("../assets/icons/cloth-cursor-64.png") 6 2, grab;
 }
 
 body.fog-canvas-wiping {
@@ -489,7 +486,6 @@ main {
   height: 100%;
 }
 
-/* Анимации для состояний загрузки и будущего слоя тумана. */
 @keyframes fog-appear {
   from {
     opacity: 0;

@@ -23,13 +23,10 @@ const GEOLOCATION_ERRORS = new Map([
   }],
 ]);
 
-/**
- * Ошибка определения местоположения с кодом для обработки в интерфейсе.
- */
 export class GeolocationError extends Error {
   /**
-   * @param {string} message Понятное пользователю описание ошибки.
-   * @param {GeolocationErrorCode} code Машиночитаемый тип ошибки.
+   * @param {string} message
+   * @param {GeolocationErrorCode} code
    */
   constructor(message, code) {
     super(message);
@@ -39,8 +36,7 @@ export class GeolocationError extends Error {
 }
 
 /**
- * Запрашивает координаты устройства через браузерную геолокацию.
- * @returns {Promise<{latitude: number, longitude: number}>} Координаты устройства.
+ * @returns {Promise<{latitude: number, longitude: number}>}
  */
 export function getCurrentPosition() {
   const geolocation = globalThis.navigator?.geolocation;

@@ -1,11 +1,8 @@
 const WIPE_HINT_STORAGE_KEY = "fogcast-wipe-hint-dismissed";
 
-/**
- * Управляет туманом на canvas и его стиранием мышью или касанием.
- */
 export class FogCanvas {
   /**
-   * @param {HTMLCanvasElement} canvas Элемент canvas для слоя тумана.
+   * @param {HTMLCanvasElement} canvas
    */
   constructor(canvas) {
     if (!(canvas instanceof HTMLCanvasElement)) {
@@ -47,9 +44,6 @@ export class FogCanvas {
     this.dismissWipeHint = this.dismissWipeHint.bind(this);
   }
 
-  /**
-   * Настраивает размер canvas, туман и обработчики ввода.
-   */
   init() {
     if (this.isInitialized) {
       return;
@@ -91,10 +85,9 @@ export class FogCanvas {
   }
 
   /**
-   * Стирает круглую область тумана в координатах canvas.
-   * @param {number} x Горизонтальная координата.
-   * @param {number} y Вертикальная координата.
-   * @param {number} radius Радиус стирания.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} radius
    */
   wipe(x, y, radius = 46) {
     const gradient = this.context.createRadialGradient(
@@ -119,9 +112,8 @@ export class FogCanvas {
   }
 
   /**
-   * Постепенно возвращает туман и анимирует появление капель.
-   * @param {number} duration Длительность анимации в миллисекундах.
-   * @returns {Promise<void>} Завершается после появления тумана.
+   * @param {number} duration
+   * @returns {Promise<void>}
    */
   refog(duration = 1200) {
     this.cancelRefog();
@@ -158,9 +150,6 @@ export class FogCanvas {
     });
   }
 
-  /**
-   * Удаляет обработчики и освобождает наблюдатель размеров.
-   */
   destroy() {
     if (!this.isInitialized) {
       return;
@@ -183,9 +172,6 @@ export class FogCanvas {
     this.isInitialized = false;
   }
 
-  /**
-   * Показывает подсказку только до первого взаимодействия с туманом.
-   */
   showWipeHint() {
     if (!(this.wipeHint instanceof HTMLElement)) {
       return;
@@ -201,9 +187,6 @@ export class FogCanvas {
     }
   }
 
-  /**
-   * Скрывает подсказку и запоминает, что пользователь её уже видел.
-   */
   dismissWipeHint() {
     if (!(this.wipeHint instanceof HTMLElement) || this.wipeHint.hidden) {
       return;
@@ -218,9 +201,8 @@ export class FogCanvas {
   }
 
   /**
-   * Проверяет, начался ли жест на кнопке закрытия подсказки.
-   * @param {EventTarget | null} target Цель события.
-   * @returns {boolean} Начался ли жест на кнопке.
+   * @param {EventTarget | null} target
+   * @returns {boolean}
    */
   isHintDismissTarget(target) {
     return (
@@ -229,9 +211,6 @@ export class FogCanvas {
     );
   }
 
-  /**
-   * Подгоняет backing store под размер контейнера и плотность экрана.
-   */
   resize() {
     const bounds = this.canvas.getBoundingClientRect();
     const width = bounds.width;
@@ -257,9 +236,6 @@ export class FogCanvas {
     this.renderFog(1);
   }
 
-  /**
-   * Создаёт случайное распределение конденсата на стекле.
-   */
   createDroplets() {
     const area = this.width * this.height;
     const count = Math.min(Math.max(Math.ceil(area / 3200), 140), 650);
@@ -274,8 +250,7 @@ export class FogCanvas {
   }
 
   /**
-   * Рисует полупрозрачную основу и капли заданной степени проявления.
-   * @param {number} progress Доля проявившегося тумана от 0 до 1.
+   * @param {number} progress
    */
   renderFog(progress) {
     const context = this.context;
@@ -327,9 +302,8 @@ export class FogCanvas {
   }
 
   /**
-   * Начинает стирание и запоминает точку на поверхности стекла.
-   * @param {number} clientX Координата указателя по горизонтали.
-   * @param {number} clientY Координата указателя по вертикали.
+   * @param {number} clientX
+   * @param {number} clientY
    */
   startWiping(clientX, clientY) {
     this.dismissWipeHint();
@@ -340,9 +314,8 @@ export class FogCanvas {
   }
 
   /**
-   * Добавляет точку движения в очередь, чтобы ограничить частоту отрисовки.
-   * @param {number} clientX Координата указателя по горизонтали.
-   * @param {number} clientY Координата указателя по вертикали.
+   * @param {number} clientX
+   * @param {number} clientY
    */
   queueWipe(clientX, clientY) {
     this.pendingPoint = { clientX, clientY };
@@ -362,9 +335,8 @@ export class FogCanvas {
   }
 
   /**
-   * Преобразует координаты окна в координаты canvas и соединяет следы.
-   * @param {number} clientX Координата указателя по горизонтали.
-   * @param {number} clientY Координата указателя по вертикали.
+   * @param {number} clientX
+   * @param {number} clientY
    */
   wipeAt(clientX, clientY) {
     const bounds = this.canvas.getBoundingClientRect();
@@ -395,9 +367,6 @@ export class FogCanvas {
     this.lastPoint = point;
   }
 
-  /**
-   * Завершает текущий жест стирания.
-   */
   stopWiping() {
     if (this.pendingPoint) {
       this.wipeAt(this.pendingPoint.clientX, this.pendingPoint.clientY);
@@ -411,9 +380,6 @@ export class FogCanvas {
     this.cancelWipeFrame();
   }
 
-  /**
-   * Отменяет запланированный кадр стирания.
-   */
   cancelWipeFrame() {
     if (this.wipeFrame !== null) {
       this.window.cancelAnimationFrame(this.wipeFrame);
@@ -421,9 +387,6 @@ export class FogCanvas {
     }
   }
 
-  /**
-   * Останавливает анимацию запотевания и завершает ожидающий Promise.
-   */
   cancelRefog() {
     if (this.refogFrame !== null) {
       this.window.cancelAnimationFrame(this.refogFrame);
@@ -437,8 +400,7 @@ export class FogCanvas {
   }
 
   /**
-   * Обрабатывает нажатие основной кнопки мыши.
-   * @param {MouseEvent} event Событие мыши.
+   * @param {MouseEvent} event
    */
   handleMouseDown(event) {
     if (event.button !== 0 || this.isHintDismissTarget(event.target)) {
@@ -449,8 +411,7 @@ export class FogCanvas {
   }
 
   /**
-   * Обрабатывает движение мыши во время зажатой кнопки.
-   * @param {MouseEvent} event Событие мыши.
+   * @param {MouseEvent} event
    */
   handleMouseMove(event) {
     if (this.isWiping && event.buttons === 1) {
@@ -458,9 +419,6 @@ export class FogCanvas {
     }
   }
 
-  /**
-   * Завершает жест мыши.
-   */
   handleMouseUp() {
     if (this.activeTouchId === null) {
       this.stopWiping();
@@ -468,8 +426,7 @@ export class FogCanvas {
   }
 
   /**
-   * Начинает стирание первым касанием.
-   * @param {TouchEvent} event Событие касания.
+   * @param {TouchEvent} event
    */
   handleTouchStart(event) {
     if (
@@ -486,8 +443,7 @@ export class FogCanvas {
   }
 
   /**
-   * Обрабатывает движение активного касания.
-   * @param {TouchEvent} event Событие касания.
+   * @param {TouchEvent} event
    */
   handleTouchMove(event) {
     if (this.activeTouchId === null) {
@@ -503,8 +459,7 @@ export class FogCanvas {
   }
 
   /**
-   * Завершает стирание при отпускании или отмене касания.
-   * @param {TouchEvent} event Событие касания.
+   * @param {TouchEvent} event
    */
   handleTouchEnd(event) {
     if (
