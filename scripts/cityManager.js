@@ -64,6 +64,7 @@ export class CityManager {
     this.searchTimer = null;
     this.searchSequence = 0;
     this.cityClockCleanup = null;
+    this.stickerClockCleanups = new Map();
     this.activeDetailCityId = null;
     this.isManualLocationMode = false;
     this.onCurrentLocationSelect = null;
@@ -130,6 +131,7 @@ export class CityManager {
 
     clearTimeout(this.searchTimer);
     this.clearCityClock();
+    this.clearStickerClocks();
     this.searchSequence += 1;
     this.isInitialized = false;
   }
@@ -455,6 +457,23 @@ export class CityManager {
       return;
     }
 
+    const currentButton = event.target.closest("[data-current-city]");
+    if (currentButton && this.container.contains(currentButton)) {
+      const cityId = Number(currentButton.dataset.currentCity);
+      const city = this.cities.find(({ id }) => id === cityId);
+      if (!city) {
+        return;
+      }
+      if (typeof this.onCurrentLocationSelect !== "function") {
+        this.setError("Не удалось выбрать основной город. Попробуйте ещё раз.");
+        return;
+      }
+
+      this.clearError();
+      this.onCurrentLocationSelect(city);
+      return;
+    }
+
     const openButton = event.target.closest("[data-open-city]");
     if (openButton && this.container.contains(openButton)) {
       this.openCityDetails(Number(openButton.dataset.openCity));
@@ -538,6 +557,11 @@ export class CityManager {
   clearCityClock() {
     this.cityClockCleanup?.();
     this.cityClockCleanup = null;
+  }
+
+  clearStickerClocks() {
+    this.stickerClockCleanups.forEach((cleanup) => cleanup());
+    this.stickerClockCleanups.clear();
   }
 
   renderCityDetails() {
@@ -671,6 +695,7 @@ export class CityManager {
   }
 
   renderCities() {
+    this.clearStickerClocks();
     this.container.replaceChildren();
     if (this.cities.length === 0) {
       const emptyState = document.createElement("p");
@@ -700,6 +725,7 @@ export class CityManager {
       const weather = document.createElement("p");
       weather.className = "city-sticker__weather";
       let outlook = null;
+      let localTimeLabel = null;
       const cityForecast = this.forecasts.get(city.id);
       if (cityForecast?.status === "loading") {
         weather.textContent = "Загружаем прогноз…";
@@ -715,6 +741,26 @@ export class CityManager {
         sticker.dataset.weather = presentation.scene;
         sticker.dataset.daylight = forecast.current.isDay ? "day" : "night";
         weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;
+
+        localTimeLabel = document.createElement("p");
+        localTimeLabel.className = "city-sticker__time";
+        localTimeLabel.append("Местное время");
+        const time = document.createElement("time");
+        time.textContent = "Недоступно";
+        if (forecast.timezone) {
+          try {
+            this.stickerClockCleanups.set(
+              city.id,
+              startLocalClock(time, forecast.timezone),
+            );
+          } catch (error) {
+            if (!(error instanceof RangeError)) {
+              throw error;
+            }
+            console.error(`Не удалось определить местное время города ${city.name}.`, error);
+          }
+        }
+        localTimeLabel.append(time);
 
         outlook = document.createElement("p");
         outlook.className = "city-sticker__outlook";
@@ -736,7 +782,11 @@ export class CityManager {
       removeButton.setAttribute("aria-label", `Удалить город ${city.name}`);
       removeButton.textContent = "×";
 
-      details.append(name, location, weather);
+      details.append(name, location);
+      if (localTimeLabel) {
+        details.append(localTimeLabel);
+      }
+      details.append(weather);
       if (outlook) {
         details.append(outlook);
       }
@@ -749,7 +799,15 @@ export class CityManager {
       openButton.setAttribute("aria-label", `Открыть подробный прогноз для города ${city.name}`);
       openButton.append(details);
       header.append(openButton, removeButton);
-      sticker.append(header);
+
+      const currentButton = document.createElement("button");
+      currentButton.className = "button button--location city-sticker__primary";
+      currentButton.type = "button";
+      currentButton.dataset.currentCity = String(city.id);
+      currentButton.setAttribute("aria-label", `Сделать город ${city.name} основным`);
+      currentButton.textContent = "Сделать основным";
+
+      sticker.append(header, currentButton);
       this.container.append(sticker);
     });
     this.renderCityDetails();

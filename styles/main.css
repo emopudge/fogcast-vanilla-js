@@ -77,6 +77,52 @@ body {
   transition: opacity 700ms ease;
 }
 
+.weather-scene__stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 92%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 28% 42%, rgb(255 255 255 / 76%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 43% 13%, rgb(255 255 255 / 88%) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 58% 32%, rgb(255 255 255 / 72%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 72% 17%, rgb(255 255 255 / 90%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 89% 43%, rgb(255 255 255 / 78%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 18% 68%, rgb(255 255 255 / 76%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 53% 74%, rgb(255 255 255 / 86%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 82% 78%, rgb(255 255 255 / 76%) 0 1px, transparent 1.7px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+.weather-scene__moon {
+  position: absolute;
+  top: clamp(72px, 12vh, 144px);
+  right: clamp(36px, 14vw, 200px);
+  width: clamp(48px, 6vw, 82px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 38%, rgb(174 167 141 / 28%) 0 3px, transparent 4px),
+    radial-gradient(circle at 67% 63%, rgb(174 167 141 / 22%) 0 5px, transparent 6px),
+    radial-gradient(circle at 65% 28%, rgb(174 167 141 / 20%) 0 2px, transparent 3px),
+    radial-gradient(circle at 36% 32%, #fff8df 0%, #f4e9c2 62%, #d7d1b3 100%);
+  box-shadow: 0 0 36px rgb(255 244 199 / 40%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.94);
+  transition: opacity 900ms ease, transform 900ms ease;
+}
+
+body[data-weather="clear"][data-daylight="night"] .weather-scene__stars,
+body[data-weather="clear"][data-daylight="night"] .weather-scene__moon {
+  opacity: 1;
+}
+
+body[data-weather="clear"][data-daylight="night"] .weather-scene__moon {
+  transform: none;
+}
+
 body[data-daylight="night"] .weather-scene__photo {
   filter: brightness(0.62);
 }
@@ -818,6 +864,15 @@ main {
   opacity: 1;
 }
 
+.city-sticker[data-weather="clear"][data-daylight="night"]::after {
+  background:
+    radial-gradient(circle at 87% 22%, #f8f0cf 0 7px, rgb(248 240 207 / 22%) 8px 12px, transparent 14px),
+    radial-gradient(circle at 66% 19%, rgb(255 255 255 / 92%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 96% 48%, rgb(255 255 255 / 82%) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 77% 75%, rgb(255 255 255 / 76%) 0 1px, transparent 1.7px),
+    linear-gradient(145deg, rgb(20 35 48 / 36%), rgb(20 35 48 / 20%));
+}
+
 .city-sticker[data-daylight="night"] .city-sticker__remove {
   color: var(--color-ink);
   background: rgb(18 31 43 / 42%);
@@ -833,6 +888,13 @@ main {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.city-sticker__primary {
+  min-height: 36px;
+  margin-top: 12px;
+  padding: 0 10px;
+  font-size: 0.76rem;
 }
 
 .city-sticker__open {
@@ -870,6 +932,21 @@ main {
   margin: 14px 0 0;
   font-size: 0.92rem;
   font-weight: 600;
+}
+
+.city-sticker__time {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.city-sticker__time time {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .city-sticker__weather--error {
