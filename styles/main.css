@@ -686,16 +686,6 @@ main {
   transition: color 450ms ease;
 }
 
-.temperature-legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-muted);
-  font-size: 0.58rem;
-  line-height: 1;
-  white-space: nowrap;
-}
-
 .weather-icon {
   display: block;
   flex: 0 0 auto;
