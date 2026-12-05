@@ -980,6 +980,8 @@ main {
 }
 
 .city-detail-dialog {
+  --color-ink: #182b36;
+  --color-muted: #657984;
   position: fixed;
   inset: 0;
   width: 100%;
