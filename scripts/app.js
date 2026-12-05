@@ -50,6 +50,10 @@ let currentForecast = null;
 let currentDaylight = null;
 let dayStartTime = DEFAULT_DAY_START_TIME;
 
+function isCurrentSequence(sequence) {
+  return sequence === loadSequence;
+}
+
 try {
   dayStartTime = loadDayStartTime();
 } catch (error) {
@@ -80,7 +84,7 @@ async function loadWeather({
     if (refog) {
       await fogCanvas.refog();
     }
-    if (sequence !== loadSequence) {
+    if (!isCurrentSequence(sequence)) {
       return;
     }
 
@@ -103,7 +107,7 @@ async function loadWeather({
       );
     } else {
       const { latitude, longitude } = await getCurrentPosition();
-      if (sequence !== loadSequence) {
+      if (!isCurrentSequence(sequence)) {
         return;
       }
 
@@ -122,7 +126,7 @@ async function loadWeather({
       }
     }
 
-    if (sequence !== loadSequence) {
+    if (!isCurrentSequence(sequence)) {
       return;
     }
 
@@ -141,7 +145,7 @@ async function loadWeather({
     hideStates();
     fogCanvas.showWipeHint();
   } catch (error) {
-    if (sequence !== loadSequence) {
+    if (!isCurrentSequence(sequence)) {
       return;
     }
 
@@ -154,7 +158,7 @@ async function loadWeather({
       : "Не удалось обновить погоду. Попробуйте ещё раз.";
     showErrorState(message);
   } finally {
-    if (sequence === loadSequence) {
+    if (isCurrentSequence(sequence)) {
       isLoading = false;
       refreshButton.disabled = false;
       changeLocationButton.disabled = false;
