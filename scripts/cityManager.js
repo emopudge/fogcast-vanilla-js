@@ -709,6 +709,7 @@ export class CityManager {
       const presentation = getWeatherPresentation(day.weatherCode);
       const card = document.createElement("article");
       card.className = "city-detail__day";
+      card.dataset.weather = presentation.scene;
       const heading = document.createElement("h3");
       heading.textContent = label;
       const dayCondition = document.createElement("p");
