@@ -2,8 +2,15 @@ import { cityManager } from "./cityManager.js";
 import { GeolocationError, getCurrentPosition } from "./geolocation.js";
 import { getCityNameByCoords, getForecastByCoords } from "./weatherApi.js";
 import { fogCanvas } from "./fogCanvas.js";
-import { loadCurrentLocation, saveCurrentLocation } from "./storage.js";
 import {
+  DEFAULT_DAY_START_TIME,
+  loadCurrentLocation,
+  loadDayStartTime,
+  saveCurrentLocation,
+  saveDayStartTime,
+} from "./storage.js";
+import {
+  getDaylightState,
   hideStates,
   renderWeather,
   showErrorState,
@@ -15,6 +22,8 @@ const retryButton = document.querySelector("#retry-button");
 const wipeHint = document.querySelector("#wipe-hint");
 const changeLocationButton = document.querySelector("#change-location-button");
 const detectLocationButton = document.querySelector("#detect-location-button");
+const dayStartInput = document.querySelector("#day-start-time");
+const dayStartStatus = document.querySelector("#day-start-status");
 
 if (!(refreshButton instanceof HTMLButtonElement)) {
   throw new Error("Не найдена кнопка обновления прогноза.");
@@ -31,9 +40,24 @@ if (!(changeLocationButton instanceof HTMLButtonElement)) {
 if (!(detectLocationButton instanceof HTMLButtonElement)) {
   throw new Error("Не найдена кнопка повторного определения местоположения.");
 }
+if (!(dayStartInput instanceof HTMLInputElement) || !(dayStartStatus instanceof HTMLElement)) {
+  throw new Error("Не найдена настройка времени начала дня.");
+}
 
 let isLoading = false;
 let loadSequence = 0;
+let currentForecast = null;
+let currentDaylight = null;
+let dayStartTime = DEFAULT_DAY_START_TIME;
+
+try {
+  dayStartTime = loadDayStartTime();
+} catch (error) {
+  console.error("Не удалось загрузить время начала дня.", error);
+  dayStartStatus.textContent = "Не удалось загрузить сохранённое время. Используется 04:00.";
+}
+dayStartInput.value = dayStartTime;
+cityManager.setDayStartTime(dayStartTime);
 
 async function loadWeather({
   refog = false,
@@ -102,7 +126,9 @@ async function loadWeather({
       return;
     }
 
-    renderWeather(forecast);
+    currentForecast = forecast;
+    renderWeather(forecast, dayStartTime);
+    currentDaylight = getDaylightState(forecast, dayStartTime);
     const updatedLabel = document.querySelector("#weather-updated");
     if (updatedLabel) {
       updatedLabel.textContent = selectedCity
@@ -154,5 +180,34 @@ detectLocationButton.addEventListener("click", () => {
   void loadWeather({ forceCurrentLocation: true });
 });
 retryButton.addEventListener("click", () => loadWeather());
+dayStartInput.addEventListener("change", () => {
+  const nextDayStartTime = dayStartInput.value;
+  try {
+    saveDayStartTime(nextDayStartTime);
+  } catch (error) {
+    console.error("Не удалось сохранить время начала дня.", error);
+    dayStartStatus.textContent = "Не удалось сохранить время начала дня.";
+    dayStartInput.value = dayStartTime;
+    return;
+  }
+
+  dayStartTime = nextDayStartTime;
+  dayStartStatus.textContent = "";
+  cityManager.setDayStartTime(dayStartTime);
+  if (currentForecast) {
+    renderWeather(currentForecast, dayStartTime);
+    currentDaylight = getDaylightState(currentForecast, dayStartTime);
+  }
+});
+window.setInterval(() => {
+  if (currentForecast) {
+    const daylight = getDaylightState(currentForecast, dayStartTime);
+    if (daylight !== currentDaylight) {
+      renderWeather(currentForecast, dayStartTime);
+      currentDaylight = daylight;
+    }
+  }
+  cityManager.updateDaylight();
+}, 60_000);
 loadWeather();
 void cityManager.refreshCities();

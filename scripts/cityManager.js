@@ -1,5 +1,13 @@
-import { getWeatherPresentation, startLocalClock } from "./weatherUi.js";
-import { loadAddedCities, saveAddedCities } from "./storage.js";
+import {
+  getDaylightState,
+  getWeatherPresentation,
+  startLocalClock,
+} from "./weatherUi.js";
+import {
+  DEFAULT_DAY_START_TIME,
+  loadAddedCities,
+  saveAddedCities,
+} from "./storage.js";
 import { getForecastByCoords, searchCity } from "./weatherApi.js";
 
 const AUTOCOMPLETE_DELAY_MS = 300;
@@ -66,6 +74,7 @@ export class CityManager {
     this.cityClockCleanup = null;
     this.stickerClockCleanups = new Map();
     this.activeDetailCityId = null;
+    this.dayStartTime = DEFAULT_DAY_START_TIME;
     this.isManualLocationMode = false;
     this.onCurrentLocationSelect = null;
     this.isInitialized = false;
@@ -134,6 +143,48 @@ export class CityManager {
     this.clearStickerClocks();
     this.searchSequence += 1;
     this.isInitialized = false;
+  }
+
+  setDayStartTime(dayStartTime) {
+    this.dayStartTime = dayStartTime;
+    this.renderCities();
+  }
+
+  updateDaylight() {
+    let updateDetails = false;
+    this.cities.forEach((city) => {
+      const cityForecast = this.forecasts.get(city.id);
+      if (cityForecast?.status !== "success") {
+        return;
+      }
+
+      const forecast = cityForecast.forecast;
+      const isDay = getDaylightState(forecast, this.dayStartTime);
+      const daylight = isDay ? "day" : "night";
+      const presentation = getWeatherPresentation(
+        forecast.current.weatherCode,
+        isDay,
+      );
+      const sticker = this.container.querySelector(
+        `.city-sticker[data-city-id="${city.id}"]`,
+      );
+      if (sticker) {
+        sticker.dataset.weather = presentation.scene;
+        sticker.dataset.daylight = daylight;
+      }
+
+      if (
+        this.activeDetailCityId === city.id
+        && this.detailDialog.open
+        && this.detailDialog.dataset.daylight !== daylight
+      ) {
+        updateDetails = true;
+      }
+    });
+
+    if (updateDetails) {
+      this.renderCityDetails();
+    }
   }
 
   /**
@@ -602,12 +653,13 @@ export class CityManager {
     }
 
     const forecast = cityForecast.forecast;
+    const isDay = getDaylightState(forecast, this.dayStartTime);
     const currentPresentation = getWeatherPresentation(
       forecast.current.weatherCode,
-      forecast.current.isDay,
+      isDay,
     );
     this.detailDialog.dataset.weather = currentPresentation.scene;
-    this.detailDialog.dataset.daylight = forecast.current.isDay ? "day" : "night";
+    this.detailDialog.dataset.daylight = isDay ? "day" : "night";
     if (forecast.timezone) {
       this.updateCityClock(forecast.timezone);
     } else {
@@ -709,6 +761,7 @@ export class CityManager {
     this.cities.forEach((city) => {
       const sticker = document.createElement("article");
       sticker.className = "city-sticker";
+      sticker.dataset.cityId = String(city.id);
 
       const header = document.createElement("header");
       header.className = "city-sticker__header";
@@ -734,12 +787,13 @@ export class CityManager {
         weather.classList.add("city-sticker__weather--error");
       } else if (cityForecast?.status === "success") {
         const forecast = cityForecast.forecast;
+        const isDay = getDaylightState(forecast, this.dayStartTime);
         const presentation = getWeatherPresentation(
           forecast.current.weatherCode,
-          forecast.current.isDay,
+          isDay,
         );
         sticker.dataset.weather = presentation.scene;
-        sticker.dataset.daylight = forecast.current.isDay ? "day" : "night";
+        sticker.dataset.daylight = isDay ? "day" : "night";
         weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;
 
         localTimeLabel = document.createElement("p");

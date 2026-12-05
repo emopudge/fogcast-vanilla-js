@@ -1,3 +1,5 @@
+import { DEFAULT_DAY_START_TIME } from "./storage.js";
+
 const WEATHER_PRESENTATIONS = new Map([
   [0, { scene: "clear", label: "Ясно", icon: "sun" }],
   [1, { scene: "partly-cloudy", label: "Небольшая облачность", icon: "partly-cloudy" }],
@@ -93,13 +95,60 @@ export function getWeatherPresentation(weatherCode, isDay = true) {
   return { ...presentation, icon };
 }
 
-export function renderWeather(forecast) {
+export function getDaylightState(
+  forecast,
+  dayStartTime = DEFAULT_DAY_START_TIME,
+) {
+  const startMatch = /^(?:([01]\d|2[0-3])):([0-5]\d)$/.exec(dayStartTime);
+  if (!startMatch) {
+    throw new TypeError("Укажите корректное время начала дня.");
+  }
+  if (!forecast.timezone || !forecast.today?.sunset) {
+    return forecast.current.isDay;
+  }
+
+  const sunsetMatch = /T(\d{2}):(\d{2})/.exec(forecast.today.sunset);
+  if (!sunsetMatch) {
+    return forecast.current.isDay;
+  }
+
+  let localTimeParts;
+  try {
+    localTimeParts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: forecast.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    console.error("Не удалось применить часовой пояс для расчёта времени суток.", error);
+    return forecast.current.isDay;
+  }
+
+  const timeParts = Object.fromEntries(
+    localTimeParts.map(({ type, value }) => [type, value]),
+  );
+  const currentMinute = Number(timeParts.hour) * 60 + Number(timeParts.minute);
+  const startMinute = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+  const sunsetMinute = Number(sunsetMatch[1]) * 60 + Number(sunsetMatch[2]);
+
+  return currentMinute >= startMinute && currentMinute < sunsetMinute;
+}
+
+export function renderWeather(
+  forecast,
+  dayStartTime = DEFAULT_DAY_START_TIME,
+) {
+  const isDay = getDaylightState(forecast, dayStartTime);
   const currentPresentation = getWeatherPresentation(
     forecast.current.weatherCode,
-    forecast.current.isDay,
+    isDay,
   );
   document.body.dataset.weather = currentPresentation.scene;
-  document.body.dataset.daylight = forecast.current.isDay ? "day" : "night";
+  document.body.dataset.daylight = isDay ? "day" : "night";
 
   if (currentCityClockCleanup) {
     currentCityClockCleanup();

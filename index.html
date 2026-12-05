@@ -25,6 +25,7 @@
       <div class="weather-scene__flash"></div>
       <div class="weather-scene__stars"></div>
       <div class="weather-scene__moon"></div>
+      <div class="weather-scene__sun"></div>
     </div>
 
     <svg class="weather-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -87,6 +88,12 @@
                 <span>Туман при каждом входе</span>
               </label>
               <p class="settings-description">Выключите, чтобы сразу видеть прогноз. Выбор сохранится в этом браузере.</p>
+              <label class="settings-time-option" for="day-start-time">
+                <span>Считать днём с</span>
+                <input id="day-start-time" type="time" value="04:00" step="60">
+              </label>
+              <p class="settings-description">Время местное для каждого города; вечером ночь начинается по фактическому закату.</p>
+              <p class="settings-status" id="day-start-status" aria-live="polite"></p>
               <p class="settings-status" id="fog-setting-status" aria-live="polite"></p>
             </div>
           </details>

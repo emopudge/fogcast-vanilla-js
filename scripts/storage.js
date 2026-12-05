@@ -1,7 +1,15 @@
 const CURRENT_LOCATION_KEY = "fogcast-current-location";
 const ADDED_CITIES_KEY = "fogcast-added-cities";
+const DAY_START_TIME_KEY = "fogcast-day-start-time";
 const MAX_ADDITIONAL_CITIES = 5;
 const MISSING_VALUE = Symbol("missing-storage-value");
+
+export const DEFAULT_DAY_START_TIME = "04:00";
+
+function isValidClockTime(value) {
+  return typeof value === "string"
+    && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
 
 function isCity(value) {
   return (
@@ -92,4 +100,24 @@ export function saveAddedCities(cities) {
   }
 
   localStorage.setItem(ADDED_CITIES_KEY, JSON.stringify(cities));
+}
+
+export function loadDayStartTime() {
+  const value = localStorage.getItem(DAY_START_TIME_KEY);
+  if (value === null) {
+    return DEFAULT_DAY_START_TIME;
+  }
+  if (!isValidClockTime(value)) {
+    throw new Error("Сохранено некорректное время начала дня.");
+  }
+
+  return value;
+}
+
+export function saveDayStartTime(value) {
+  if (!isValidClockTime(value)) {
+    throw new TypeError("Укажите корректное время начала дня.");
+  }
+
+  localStorage.setItem(DAY_START_TIME_KEY, value);
 }

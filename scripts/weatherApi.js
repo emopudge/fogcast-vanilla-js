@@ -86,9 +86,9 @@ function validateCoordinates(latitude, longitude) {
  *   country: string | null,
  *   timezone: string | null,
  *   current: {temperature: number, apparentTemperature: number, relativeHumidity: number, isDay: boolean, weatherCode: number, windSpeed: number},
- *   today: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
- *   tomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
- *   dayAfterTomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number}
+ *   today: {date: string, sunset: string | null, temperatureMax: number, temperatureMin: number, weatherCode: number},
+ *   tomorrow: {date: string, sunset: string | null, temperatureMax: number, temperatureMin: number, weatherCode: number},
+ *   dayAfterTomorrow: {date: string, sunset: string | null, temperatureMax: number, temperatureMin: number, weatherCode: number}
  *   }>}
  */
 export async function getForecastByCoords(
@@ -103,7 +103,7 @@ export async function getForecastByCoords(
     latitude: String(latitude),
     longitude: String(longitude),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m",
-    daily: "temperature_2m_max,temperature_2m_min,weather_code",
+    daily: "temperature_2m_max,temperature_2m_min,weather_code,sunset",
     wind_speed_unit: "ms",
     timezone: "auto",
     forecast_days: "3",
@@ -125,6 +125,7 @@ export async function getForecastByCoords(
     daily?.temperature_2m_max,
     daily?.temperature_2m_min,
     daily?.weather_code,
+    daily?.sunset,
   ];
 
   if (
@@ -138,6 +139,13 @@ export async function getForecastByCoords(
       && Number.isFinite(daily.temperature_2m_max[index])
       && Number.isFinite(daily.temperature_2m_min[index])
       && Number.isFinite(daily.weather_code[index])
+      && (
+        daily.sunset[index] === null
+        || (
+          typeof daily.sunset[index] === "string"
+          && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(daily.sunset[index])
+        )
+      )
     ))
   ) {
     throw new WeatherApiError(
@@ -148,6 +156,7 @@ export async function getForecastByCoords(
 
   const getDay = (index) => ({
     date: daily.time[index],
+    sunset: daily.sunset[index],
     temperatureMax: daily.temperature_2m_max[index],
     temperatureMin: daily.temperature_2m_min[index],
     weatherCode: daily.weather_code[index],
