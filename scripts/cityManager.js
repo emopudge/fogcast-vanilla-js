@@ -14,6 +14,11 @@ export class CityManager {
     const container = document.querySelector("#city-stickers");
     const title = document.querySelector("#add-city-title");
     const hint = document.querySelector("#city-form-hint");
+    const detailDialog = document.querySelector("#city-detail-dialog");
+    const detailTitle = document.querySelector("#city-detail-title");
+    const detailLocation = document.querySelector("#city-detail-location");
+    const detailContent = document.querySelector("#city-detail-content");
+    const detailCloseButton = document.querySelector("#city-detail-close");
     const submitButton = form?.querySelector('button[type="submit"]');
 
     if (
@@ -24,6 +29,11 @@ export class CityManager {
       || !(container instanceof HTMLElement)
       || !(title instanceof HTMLElement)
       || !(hint instanceof HTMLElement)
+      || !(detailDialog instanceof HTMLDialogElement)
+      || !(detailTitle instanceof HTMLElement)
+      || !(detailLocation instanceof HTMLElement)
+      || !(detailContent instanceof HTMLElement)
+      || !(detailCloseButton instanceof HTMLButtonElement)
       || !(submitButton instanceof HTMLButtonElement)
     ) {
       throw new Error("Не найдены элементы формы дополнительных городов.");
@@ -36,6 +46,11 @@ export class CityManager {
     this.container = container;
     this.title = title;
     this.hint = hint;
+    this.detailDialog = detailDialog;
+    this.detailTitle = detailTitle;
+    this.detailLocation = detailLocation;
+    this.detailContent = detailContent;
+    this.detailCloseButton = detailCloseButton;
     this.submitButton = submitButton;
     this.search = search;
     this.cities = [];
@@ -45,6 +60,7 @@ export class CityManager {
     this.activeIndex = -1;
     this.searchTimer = null;
     this.searchSequence = 0;
+    this.activeDetailCityId = null;
     this.isManualLocationMode = false;
     this.onCurrentLocationSelect = null;
     this.isInitialized = false;
@@ -53,8 +69,12 @@ export class CityManager {
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
     this.handleSuggestionPointerDown = this.handleSuggestionPointerDown.bind(this);
-    this.handleRemoveClick = this.handleRemoveClick.bind(this);
+    this.handleStickerClick = this.handleStickerClick.bind(this);
     this.handleOutsidePointerDown = this.handleOutsidePointerDown.bind(this);
+    this.handleDetailBackdropClick = this.handleDetailBackdropClick.bind(this);
+    this.handleDetailKeyDown = this.handleDetailKeyDown.bind(this);
+    this.handleDetailClose = this.handleDetailClose.bind(this);
+    this.handleDetailCloseButton = this.handleDetailCloseButton.bind(this);
   }
 
   init() {
@@ -66,8 +86,12 @@ export class CityManager {
     this.input.addEventListener("keydown", this.handleKeyDown);
     this.form.addEventListener("submit", this.handleSubmit);
     this.listbox.addEventListener("pointerdown", this.handleSuggestionPointerDown);
-    this.container.addEventListener("click", this.handleRemoveClick);
+    this.container.addEventListener("click", this.handleStickerClick);
     document.addEventListener("pointerdown", this.handleOutsidePointerDown, true);
+    this.detailDialog.addEventListener("click", this.handleDetailBackdropClick);
+    this.detailDialog.addEventListener("keydown", this.handleDetailKeyDown);
+    this.detailDialog.addEventListener("close", this.handleDetailClose);
+    this.detailCloseButton.addEventListener("click", this.handleDetailCloseButton);
 
     try {
       this.cities = loadAddedCities();
@@ -93,8 +117,12 @@ export class CityManager {
     this.input.removeEventListener("keydown", this.handleKeyDown);
     this.form.removeEventListener("submit", this.handleSubmit);
     this.listbox.removeEventListener("pointerdown", this.handleSuggestionPointerDown);
-    this.container.removeEventListener("click", this.handleRemoveClick);
+    this.container.removeEventListener("click", this.handleStickerClick);
     document.removeEventListener("pointerdown", this.handleOutsidePointerDown, true);
+    this.detailDialog.removeEventListener("click", this.handleDetailBackdropClick);
+    this.detailDialog.removeEventListener("keydown", this.handleDetailKeyDown);
+    this.detailDialog.removeEventListener("close", this.handleDetailClose);
+    this.detailCloseButton.removeEventListener("click", this.handleDetailCloseButton);
 
     clearTimeout(this.searchTimer);
     this.searchSequence += 1;
@@ -406,22 +434,187 @@ export class CityManager {
   /**
    * @param {MouseEvent} event
    */
-  handleRemoveClick(event) {
+  handleStickerClick(event) {
     if (!(event.target instanceof Element)) {
       return;
     }
 
-    const button = event.target.closest("[data-remove-city]");
-    if (!button || !this.container.contains(button)) {
+    const removeButton = event.target.closest("[data-remove-city]");
+    if (removeButton && this.container.contains(removeButton)) {
+      const cityId = Number(removeButton.dataset.removeCity);
+      this.cities = this.cities.filter(({ id }) => id !== cityId);
+      this.forecasts.delete(cityId);
+      this.persistCities();
+      this.renderCities();
+      this.updateCityLimit();
       return;
     }
 
-    const cityId = Number(button.dataset.removeCity);
-    this.cities = this.cities.filter(({ id }) => id !== cityId);
-    this.forecasts.delete(cityId);
-    this.persistCities();
-    this.renderCities();
-    this.updateCityLimit();
+    const openButton = event.target.closest("[data-open-city]");
+    if (openButton && this.container.contains(openButton)) {
+      this.openCityDetails(Number(openButton.dataset.openCity));
+    }
+  }
+
+  /**
+   * @param {number} cityId
+   */
+  openCityDetails(cityId) {
+    const city = this.cities.find(({ id }) => id === cityId);
+    if (!city) {
+      return;
+    }
+
+    this.activeDetailCityId = cityId;
+    this.renderCityDetails();
+    if (!this.detailDialog.open) {
+      this.detailDialog.showModal();
+    }
+  }
+
+  handleDetailBackdropClick(event) {
+    if (
+      event.target === this.detailDialog
+      || event.target === this.detailDialog.firstElementChild
+    ) {
+      this.detailDialog.close();
+    }
+  }
+
+  handleDetailKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.detailDialog.close();
+    }
+  }
+
+  handleDetailCloseButton() {
+    this.detailDialog.close();
+  }
+
+  handleDetailClose() {
+    const cityId = this.activeDetailCityId;
+    this.activeDetailCityId = null;
+    if (cityId === null) {
+      return;
+    }
+
+    const trigger = [...this.container.querySelectorAll("[data-open-city]")]
+      .find((button) => Number(button.dataset.openCity) === cityId);
+    trigger?.focus();
+  }
+
+  createWeatherIcon(iconName) {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.classList.add("weather-icon", "city-detail__icon");
+    icon.setAttribute("aria-hidden", "true");
+
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#icon-${iconName}`);
+    icon.append(use);
+    return icon;
+  }
+
+  renderCityDetails() {
+    const city = this.cities.find(({ id }) => id === this.activeDetailCityId);
+    if (!city) {
+      return;
+    }
+
+    this.detailTitle.textContent = city.name;
+    this.detailLocation.textContent = [city.admin1, city.country]
+      .filter(Boolean)
+      .join(", ");
+    this.detailContent.replaceChildren();
+    delete this.detailDialog.dataset.weather;
+    delete this.detailDialog.dataset.daylight;
+
+    const cityForecast = this.forecasts.get(city.id);
+    if (cityForecast?.status === "loading") {
+      const loading = document.createElement("p");
+      loading.setAttribute("role", "status");
+      loading.textContent = "Загружаем прогноз…";
+      this.detailContent.append(loading);
+      return;
+    }
+    if (cityForecast?.status === "error") {
+      const error = document.createElement("p");
+      error.setAttribute("role", "alert");
+      error.textContent = cityForecast.message;
+      this.detailContent.append(error);
+      return;
+    }
+    if (cityForecast?.status !== "success") {
+      return;
+    }
+
+    const forecast = cityForecast.forecast;
+    const currentPresentation = getWeatherPresentation(
+      forecast.current.weatherCode,
+      forecast.current.isDay,
+    );
+    this.detailDialog.dataset.weather = currentPresentation.scene;
+    this.detailDialog.dataset.daylight = forecast.current.isDay ? "day" : "night";
+    const current = document.createElement("section");
+    current.className = "city-detail__current";
+    current.setAttribute("aria-label", "Текущая погода");
+
+    const currentSummary = document.createElement("div");
+    currentSummary.className = "city-detail__summary";
+    const condition = document.createElement("p");
+    condition.className = "city-detail__condition";
+    condition.textContent = currentPresentation.label;
+    const temperature = document.createElement("p");
+    temperature.className = "city-detail__temperature";
+    temperature.textContent = `${Math.round(forecast.current.temperature)}°`;
+    currentSummary.append(condition, temperature);
+    current.append(this.createWeatherIcon(currentPresentation.icon), currentSummary);
+    this.detailContent.append(current);
+
+    const metrics = document.createElement("dl");
+    metrics.className = "city-detail__metrics";
+    [
+      ["Ощущается", `${Math.round(forecast.current.apparentTemperature)}°`],
+      ["Ветер", `${Math.round(forecast.current.windSpeed)} м/с`],
+      ["Влажность", `${Math.round(forecast.current.relativeHumidity)}%`],
+    ].forEach(([label, value]) => {
+      const metric = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const definition = document.createElement("dd");
+      definition.textContent = value;
+      metric.append(term, definition);
+      metrics.append(metric);
+    });
+    this.detailContent.append(metrics);
+
+    const outlook = document.createElement("section");
+    outlook.className = "city-detail__forecast";
+    outlook.setAttribute("aria-label", "Прогноз на три дня");
+    [
+      ["Сегодня", forecast.today],
+      ["Завтра", forecast.tomorrow],
+      ["Послезавтра", forecast.dayAfterTomorrow],
+    ].forEach(([label, day]) => {
+      const presentation = getWeatherPresentation(day.weatherCode);
+      const card = document.createElement("article");
+      card.className = "city-detail__day";
+      const heading = document.createElement("h3");
+      heading.textContent = label;
+      const dayCondition = document.createElement("p");
+      dayCondition.textContent = presentation.label;
+      const temperatures = document.createElement("p");
+      temperatures.className = "city-detail__day-temperatures";
+      temperatures.textContent = `${Math.round(day.temperatureMax)}° / ${Math.round(day.temperatureMin)}°`;
+      card.append(
+        heading,
+        this.createWeatherIcon(presentation.icon),
+        dayCondition,
+        temperatures,
+      );
+      outlook.append(card);
+    });
+    this.detailContent.append(outlook);
   }
 
   persistCities() {
@@ -450,6 +643,7 @@ export class CityManager {
       emptyState.className = "empty-state";
       emptyState.textContent = "Пока здесь тихо — добавьте ещё один город.";
       this.container.append(emptyState);
+      this.renderCityDetails();
       return;
     }
 
@@ -510,10 +704,19 @@ export class CityManager {
       if (outlook) {
         details.append(outlook);
       }
-      header.append(details, removeButton);
+      const openButton = document.createElement("button");
+      openButton.className = "city-sticker__open";
+      openButton.type = "button";
+      openButton.dataset.openCity = String(city.id);
+      openButton.setAttribute("aria-haspopup", "dialog");
+      openButton.setAttribute("aria-controls", "city-detail-dialog");
+      openButton.setAttribute("aria-label", `Открыть подробный прогноз для города ${city.name}`);
+      openButton.append(details);
+      header.append(openButton, removeButton);
       sticker.append(header);
       this.container.append(sticker);
     });
+    this.renderCityDetails();
   }
 
   updateCityLimit() {

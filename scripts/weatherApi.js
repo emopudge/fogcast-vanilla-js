@@ -4,6 +4,7 @@
 
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
+const REVERSE_GEOCODING_ENDPOINT = "https://api.bigdatacloud.net/data/reverse-geocode-client";
 const REQUEST_TIMEOUT_MS = 10000;
 
 export class WeatherApiError extends Error {
@@ -20,9 +21,10 @@ export class WeatherApiError extends Error {
 
 /**
  * @param {URL} url
+ * @param {string} [serviceName]
  * @returns {Promise<Object>}
  */
-async function fetchJson(url) {
+async function fetchJson(url, serviceName = "Open-Meteo") {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -30,7 +32,7 @@ async function fetchJson(url) {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
       throw new WeatherApiError(
-        `Open-Meteo вернул ошибку HTTP ${response.status}.`,
+        `${serviceName} вернул ошибку HTTP ${response.status}.`,
         "http",
       );
     }
@@ -42,23 +44,36 @@ async function fetchJson(url) {
     }
     if (error?.name === "AbortError") {
       throw new WeatherApiError(
-        "Запрос к Open-Meteo занял слишком много времени. Попробуйте ещё раз.",
+        `Запрос к ${serviceName} занял слишком много времени. Попробуйте ещё раз.`,
         "timeout",
       );
     }
     if (error instanceof SyntaxError) {
       throw new WeatherApiError(
-        "Open-Meteo вернул ответ в неизвестном формате.",
+        `${serviceName} вернул ответ в неизвестном формате.`,
         "invalid-response",
       );
     }
 
     throw new WeatherApiError(
-      "Не удалось связаться с Open-Meteo. Проверьте подключение к интернету.",
+      `Не удалось связаться с ${serviceName}. Проверьте подключение к интернету.`,
       "network",
     );
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+function validateCoordinates(latitude, longitude) {
+  if (
+    !Number.isFinite(latitude)
+    || latitude < -90
+    || latitude > 90
+    || !Number.isFinite(longitude)
+    || longitude < -180
+    || longitude > 180
+  ) {
+    throw new RangeError("Укажите корректные широту и долготу.");
   }
 }
 
@@ -80,16 +95,7 @@ export async function getForecastByCoords(
   longitude,
   location = null,
 ) {
-  if (
-    !Number.isFinite(latitude)
-    || latitude < -90
-    || latitude > 90
-    || !Number.isFinite(longitude)
-    || longitude < -180
-    || longitude > 180
-  ) {
-    throw new RangeError("Укажите корректные широту и долготу.");
-  }
+  validateCoordinates(latitude, longitude);
 
   const url = new URL(FORECAST_ENDPOINT);
   url.search = new URLSearchParams({
@@ -161,6 +167,42 @@ export async function getForecastByCoords(
     tomorrow: getDay(1),
     dayAfterTomorrow: getDay(2),
   };
+}
+
+/**
+ * @param {number} latitude
+ * @param {number} longitude
+ * @returns {Promise<{name: string}>}
+ */
+export async function getCityNameByCoords(latitude, longitude) {
+  validateCoordinates(latitude, longitude);
+
+  const url = new URL(REVERSE_GEOCODING_ENDPOINT);
+  url.search = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    localityLanguage: "ru",
+  });
+
+  const payload = await fetchJson(url, "BigDataCloud");
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new WeatherApiError(
+      "BigDataCloud вернул ответ в неизвестном формате.",
+      "invalid-response",
+    );
+  }
+
+  const name = [payload.city, payload.locality].find(
+    (value) => typeof value === "string" && value.trim(),
+  );
+  if (!name) {
+    throw new WeatherApiError(
+      "BigDataCloud не смог определить название города.",
+      "invalid-response",
+    );
+  }
+
+  return { name: name.trim() };
 }
 
 /**

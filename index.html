@@ -194,6 +194,34 @@
           </form>
         </section>
       </main>
+
+      <dialog
+        class="city-detail-dialog"
+        id="city-detail-dialog"
+        aria-labelledby="city-detail-title"
+        aria-describedby="city-detail-location"
+      >
+        <article class="city-detail-dialog__panel">
+          <header class="city-detail-dialog__header">
+            <div>
+              <p class="eyebrow">ПРОГНОЗ В ДРУГОМ ГОРОДЕ</p>
+              <h2 class="city-detail-dialog__title" id="city-detail-title"></h2>
+              <p class="city-detail-dialog__location" id="city-detail-location"></p>
+            </div>
+            <button
+              class="city-detail-dialog__close"
+              id="city-detail-close"
+              type="button"
+              aria-label="Закрыть прогноз"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </header>
+          <div class="city-detail-dialog__content" id="city-detail-content" aria-live="polite">
+            <p role="status">Загружаем прогноз…</p>
+          </div>
+        </article>
+      </dialog>
     </div>
 
     <div id="fog-canvas-wrapper" aria-hidden="true">
