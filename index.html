@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#dcecf2">
+    <meta
+      name="description"
+      content="FogCast — прогноз погоды за стеклом, покрытым туманом."
+    >
+    <title>FogCast — погода за окном</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    >
+    <link rel="stylesheet" href="styles/main.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="app-heading">
+          <p class="eyebrow">Погода за запотевшим стеклом</p>
+          <h1>FogCast</h1>
+        </div>
+        <button
+          class="button button--refresh"
+          id="refresh-button"
+          type="button"
+          aria-label="Обновить прогноз погоды"
+        >
+          <span aria-hidden="true">↻</span>
+          Обновить
+        </button>
+      </header>
+
+      <main>
+        <section class="current-location" aria-labelledby="current-location-title">
+          <h2 class="section-title" id="current-location-title">За вашим окном</h2>
+          <article class="weather-card weather-card--current" id="current-weather">
+            <header class="weather-card__header">
+              <div>
+                <p class="weather-card__eyebrow">Текущее местоположение</p>
+                <h3 class="weather-card__city" id="current-city-name">Определяем город…</h3>
+              </div>
+              <span class="weather-card__icon" aria-hidden="true">☁</span>
+            </header>
+            <div class="forecast" id="current-forecast" aria-label="Прогноз на три дня">
+              <article class="forecast-day">
+                <h4>Сегодня</h4>
+                <p class="forecast-day__icon" aria-hidden="true">☁</p>
+                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+              </article>
+              <article class="forecast-day">
+                <h4>Завтра</h4>
+                <p class="forecast-day__icon" aria-hidden="true">☀</p>
+                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+              </article>
+              <article class="forecast-day">
+                <h4>Послезавтра</h4>
+                <p class="forecast-day__icon" aria-hidden="true">🌧</p>
+                <p class="forecast-day__temperature">—° <span>/ —°</span></p>
+              </article>
+            </div>
+          </article>
+        </section>
+
+        <section class="additional-cities" aria-labelledby="additional-cities-title">
+          <div class="section-heading">
+            <h2 class="section-title" id="additional-cities-title">Другие окна</h2>
+            <p class="section-hint">Города появятся здесь в виде полароидов</p>
+          </div>
+          <div class="city-stickers" id="city-stickers" aria-live="polite">
+            <p class="empty-state">Пока здесь тихо — добавьте ещё один город.</p>
+          </div>
+        </section>
+
+        <section class="add-city" aria-labelledby="add-city-title">
+          <div class="section-heading">
+            <h2 class="section-title" id="add-city-title">Заглянуть в другое окно</h2>
+            <p class="section-hint">Можно добавить до пяти городов</p>
+          </div>
+          <form class="city-form" id="city-form" novalidate>
+            <div class="city-form__field">
+              <label for="city-input">Название города</label>
+              <input
+                id="city-input"
+                name="city"
+                type="text"
+                placeholder="Например, Казань"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="city-suggestions"
+                aria-describedby="city-error"
+              >
+              <ul
+                class="autocomplete-list"
+                id="city-suggestions"
+                role="listbox"
+                aria-label="Варианты городов"
+                hidden
+              ></ul>
+              <p class="field-error" id="city-error" aria-live="polite"></p>
+            </div>
+            <button class="button button--add" type="submit">Добавить город</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div id="fog-canvas-wrapper" aria-hidden="true">
+      <canvas id="fog-canvas"></canvas>
+    </div>
+
+    <div class="state-layer" id="states" aria-live="polite" aria-atomic="true">
+      <div class="state-message state-message--loading" id="loading-state" role="status" hidden>
+        <span class="state-message__spinner" aria-hidden="true"></span>
+        <p>Собираем прогноз за стеклом…</p>
+      </div>
+      <div class="state-message state-message--error" id="error-state" role="alert" hidden>
+        <span class="state-message__crack" aria-hidden="true">⌁</span>
+        <p id="error-message">Не удалось загрузить прогноз.</p>
+        <button class="button button--retry" id="retry-button" type="button">Попробовать снова</button>
+      </div>
+    </div>
+  </body>
+</html>
