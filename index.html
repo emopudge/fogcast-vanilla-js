@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#dcecf2">
+    <meta name="theme-color" content="#dbe8ed">
     <meta
       name="description"
       content="FogCast — прогноз погоды за стеклом, покрытым туманом."
@@ -12,16 +12,53 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     >
     <link rel="stylesheet" href="styles/main.css">
   </head>
-  <body>
+  <body data-weather="overcast" data-daylight="day">
+    <div class="weather-scene" aria-hidden="true">
+      <div class="weather-scene__backdrop"></div>
+      <div class="weather-scene__photo"></div>
+      <div class="weather-scene__precipitation"></div>
+      <div class="weather-scene__flash"></div>
+    </div>
+
+    <svg class="weather-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-sun" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="8"></circle>
+        <path d="M24 3v6m0 30v6M3 24h6m30 0h6M9.2 9.2l4.3 4.3m21 21 4.3 4.3m0-29.6-4.3 4.3m-21 21-4.3 4.3"></path>
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 48 48">
+        <path d="M37.5 29.5A17 17 0 0 1 18.5 10.4 17 17 0 1 0 37.5 29.5Z"></path>
+        <path d="m34 8 .8 2.2L37 11l-2.2.8L34 14l-.8-2.2L31 11l2.2-.8L34 8Z"></path>
+      </symbol>
+      <symbol id="icon-cloud" viewBox="0 0 48 48">
+        <path d="M13 36h21a8 8 0 0 0 0-16 12 12 0 0 0-23-2A9 9 0 0 0 13 36Z"></path>
+      </symbol>
+      <symbol id="icon-partly-cloudy" viewBox="0 0 48 48">
+        <path d="M16 19a8 8 0 1 1 14 5M14 7v4m-9 5h4m-1-10 3 3m8-3-3 3"></path>
+        <path d="M14 38h21a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 0 16Z"></path>
+      </symbol>
+      <symbol id="icon-fog" viewBox="0 0 48 48">
+        <path d="M13 29h21a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 0 16Zm-5 7h30m-25 5h20"></path>
+      </symbol>
+      <symbol id="icon-rain" viewBox="0 0 48 48">
+        <path d="M13 29h21a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 0 16Zm2 5-2 5m11-5-2 5m11-5-2 5"></path>
+      </symbol>
+      <symbol id="icon-snow" viewBox="0 0 48 48">
+        <path d="M13 26h21a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 0 16Zm2 7v7m-3-3 3 3 3-3m8-4v7m-3-3 3 3 3-3"></path>
+      </symbol>
+      <symbol id="icon-thunder" viewBox="0 0 48 48">
+        <path d="M13 27h21a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0 0 16Zm12 2-6 9h6l-2 7 9-12h-7l3-4"></path>
+      </symbol>
+    </svg>
+
     <div class="app-shell">
       <header class="app-header">
         <div class="app-heading">
-          <p class="eyebrow">Погода за запотевшим стеклом</p>
+          <p class="eyebrow">Погода за стеклом</p>
           <h1>FogCast</h1>
         </div>
         <button
@@ -37,29 +74,58 @@
 
       <main>
         <section class="current-location" aria-labelledby="current-location-title">
-          <h2 class="section-title" id="current-location-title">За вашим окном</h2>
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">СЕЙЧАС</p>
+              <h2 class="section-title" id="current-location-title">За вашим окном</h2>
+            </div>
+            <p class="section-hint" id="weather-updated">Погода обновляется по вашему местоположению</p>
+          </div>
           <article class="weather-card weather-card--current" id="current-weather">
-            <header class="weather-card__header">
+            <header class="weather-card__hero">
               <div>
-                <p class="weather-card__eyebrow">Текущее местоположение</p>
-                <h3 class="weather-card__city" id="current-city-name">Определяем город…</h3>
+                <p class="weather-card__eyebrow">ВАШЕ МЕСТОПОЛОЖЕНИЕ</p>
+                <h3 class="weather-card__city" id="current-city-name">Определяем местоположение…</h3>
+                <p class="weather-card__condition" id="current-condition" aria-live="polite">Загружаем погоду</p>
               </div>
-              <span class="weather-card__icon" aria-hidden="true">☁</span>
+              <div class="weather-card__temperature">
+                <svg class="weather-icon weather-icon--hero" id="current-weather-icon" aria-hidden="true">
+                  <use href="#icon-cloud"></use>
+                </svg>
+                <span id="current-temperature">—°</span>
+              </div>
             </header>
+            <dl class="weather-metrics">
+              <div>
+                <dt>Ощущается</dt>
+                <dd id="apparent-temperature">—°</dd>
+              </div>
+              <div>
+                <dt>Ветер</dt>
+                <dd id="wind-speed">— м/с</dd>
+              </div>
+              <div>
+                <dt>Влажность</dt>
+                <dd id="humidity">—%</dd>
+              </div>
+            </dl>
             <div class="forecast" id="current-forecast" aria-label="Прогноз на три дня">
               <article class="forecast-day">
                 <h4>Сегодня</h4>
-                <p class="forecast-day__icon" aria-hidden="true">☁</p>
+                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-cloud"></use></svg>
+                <p class="forecast-day__condition">—</p>
                 <p class="forecast-day__temperature">—° <span>/ —°</span></p>
               </article>
               <article class="forecast-day">
                 <h4>Завтра</h4>
-                <p class="forecast-day__icon" aria-hidden="true">☀</p>
+                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-sun"></use></svg>
+                <p class="forecast-day__condition">—</p>
                 <p class="forecast-day__temperature">—° <span>/ —°</span></p>
               </article>
               <article class="forecast-day">
                 <h4>Послезавтра</h4>
-                <p class="forecast-day__icon" aria-hidden="true">🌧</p>
+                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-rain"></use></svg>
+                <p class="forecast-day__condition">—</p>
                 <p class="forecast-day__temperature">—° <span>/ —°</span></p>
               </article>
             </div>
@@ -133,7 +199,7 @@
     <div class="state-layer" id="states" aria-live="polite" aria-atomic="true">
       <div class="state-message state-message--loading" id="loading-state" role="status" hidden>
         <span class="state-message__spinner" aria-hidden="true"></span>
-        <p>Собираем прогноз за стеклом…</p>
+        <p>Считываем погоду за стеклом…</p>
       </div>
       <div class="state-message state-message--error" id="error-state" role="alert" hidden>
         <span class="state-message__crack" aria-hidden="true">⌁</span>
@@ -142,7 +208,7 @@
       </div>
     </div>
 
-    <script type="module" src="scripts/fogCanvas.js"></script>
+    <script type="module" src="scripts/app.js"></script>
     <script type="module" src="scripts/cityManager.js"></script>
   </body>
 </html>

@@ -478,5 +478,5 @@ if (!canvas) {
   throw new Error("Не найден canvas для слоя тумана.");
 }
 
-const fogCanvas = new FogCanvas(canvas);
+export const fogCanvas = new FogCanvas(canvas);
 fogCanvas.init();

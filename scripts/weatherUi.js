@@ -1,0 +1,133 @@
+const WEATHER_PRESENTATIONS = new Map([
+  [0, { scene: "clear", label: "Ясно", icon: "sun" }],
+  [1, { scene: "partly-cloudy", label: "Небольшая облачность", icon: "partly-cloudy" }],
+  [2, { scene: "partly-cloudy", label: "Переменная облачность", icon: "partly-cloudy" }],
+  [3, { scene: "overcast", label: "Облачно", icon: "cloud" }],
+  [45, { scene: "fog", label: "Туман", icon: "fog" }],
+  [48, { scene: "fog", label: "Изморозь и туман", icon: "fog" }],
+  [51, { scene: "drizzle", label: "Морось", icon: "rain" }],
+  [53, { scene: "drizzle", label: "Морось", icon: "rain" }],
+  [55, { scene: "drizzle", label: "Сильная морось", icon: "rain" }],
+  [56, { scene: "drizzle", label: "Ледяная морось", icon: "rain" }],
+  [57, { scene: "drizzle", label: "Сильная ледяная морось", icon: "rain" }],
+  [61, { scene: "rain", label: "Небольшой дождь", icon: "rain" }],
+  [63, { scene: "rain", label: "Дождь", icon: "rain" }],
+  [65, { scene: "rain", label: "Сильный дождь", icon: "rain" }],
+  [66, { scene: "rain", label: "Ледяной дождь", icon: "rain" }],
+  [67, { scene: "rain", label: "Сильный ледяной дождь", icon: "rain" }],
+  [71, { scene: "snow", label: "Небольшой снег", icon: "snow" }],
+  [73, { scene: "snow", label: "Снег", icon: "snow" }],
+  [75, { scene: "snow", label: "Сильный снег", icon: "snow" }],
+  [77, { scene: "snow", label: "Снежные зёрна", icon: "snow" }],
+  [80, { scene: "rain", label: "Кратковременный дождь", icon: "rain" }],
+  [81, { scene: "rain", label: "Ливень", icon: "rain" }],
+  [82, { scene: "rain", label: "Сильный ливень", icon: "rain" }],
+  [85, { scene: "snow", label: "Снегопад", icon: "snow" }],
+  [86, { scene: "snow", label: "Сильный снегопад", icon: "snow" }],
+  [95, { scene: "thunderstorm", label: "Гроза", icon: "thunder" }],
+  [96, { scene: "thunderstorm", label: "Гроза с градом", icon: "thunder" }],
+  [99, { scene: "thunderstorm", label: "Сильная гроза с градом", icon: "thunder" }],
+]);
+
+const WEATHER_ICON_IDS = {
+  sun: "icon-sun",
+  moon: "icon-moon",
+  cloud: "icon-cloud",
+  "partly-cloudy": "icon-partly-cloudy",
+  fog: "icon-fog",
+  rain: "icon-rain",
+  snow: "icon-snow",
+  thunder: "icon-thunder",
+};
+
+function getElement(selector) {
+  const element = document.querySelector(selector);
+  if (!element) {
+    throw new Error(`Не найден элемент интерфейса: ${selector}`);
+  }
+  return element;
+}
+
+function setIcon(element, iconName) {
+  if (!(element instanceof SVGElement)) {
+    throw new Error("Не найден значок погоды.");
+  }
+
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${WEATHER_ICON_IDS[iconName]}`);
+  element.replaceChildren(use);
+}
+
+function getWeatherPresentation(weatherCode, isDay = true) {
+  const presentation = WEATHER_PRESENTATIONS.get(weatherCode)
+    ?? { scene: "overcast", label: "Переменная погода", icon: "cloud" };
+  const icon = presentation.scene === "clear" && !isDay
+    ? "moon"
+    : presentation.icon;
+
+  return { ...presentation, icon };
+}
+
+export function renderWeather(forecast) {
+  const currentPresentation = getWeatherPresentation(
+    forecast.current.weatherCode,
+    forecast.current.isDay,
+  );
+  document.body.dataset.weather = currentPresentation.scene;
+  document.body.dataset.daylight = forecast.current.isDay ? "day" : "night";
+
+  getElement("#current-city-name").textContent = forecast.city;
+  getElement("#current-condition").textContent = currentPresentation.label;
+  getElement("#current-temperature").textContent = `${Math.round(forecast.current.temperature)}°`;
+  getElement("#apparent-temperature").textContent = `${Math.round(forecast.current.apparentTemperature)}°`;
+  getElement("#wind-speed").textContent = `${Math.round(forecast.current.windSpeed)} м/с`;
+  getElement("#humidity").textContent = `${Math.round(forecast.current.relativeHumidity)}%`;
+  setIcon(getElement("#current-weather-icon"), currentPresentation.icon);
+
+  const days = [forecast.today, forecast.tomorrow, forecast.dayAfterTomorrow];
+  const cards = document.querySelectorAll(".forecast-day");
+  if (cards.length !== days.length) {
+    throw new Error("Не удалось отобразить прогноз на три дня.");
+  }
+
+  days.forEach((day, index) => {
+    const card = cards[index];
+    const presentation = getWeatherPresentation(day.weatherCode);
+    const temperature = card.querySelector(".forecast-day__temperature");
+    const high = temperature?.firstChild;
+    const low = temperature?.querySelector("span");
+    const condition = card.querySelector(".forecast-day__condition");
+    const icon = card.querySelector(".forecast-day__icon");
+
+    if (
+      !(temperature instanceof HTMLElement)
+      || !(high instanceof Text)
+      || !(low instanceof HTMLElement)
+      || !(condition instanceof HTMLElement)
+      || !(icon instanceof SVGElement)
+    ) {
+      throw new Error("Не удалось отобразить прогноз на три дня.");
+    }
+
+    high.textContent = `${Math.round(day.temperatureMax)}° `;
+    low.textContent = `/ ${Math.round(day.temperatureMin)}°`;
+    condition.textContent = presentation.label;
+    setIcon(icon, presentation.icon);
+  });
+}
+
+export function showLoadingState() {
+  getElement("#loading-state").hidden = false;
+  getElement("#error-state").hidden = true;
+}
+
+export function showErrorState(message) {
+  getElement("#loading-state").hidden = true;
+  getElement("#error-message").textContent = message;
+  getElement("#error-state").hidden = false;
+}
+
+export function hideStates() {
+  getElement("#loading-state").hidden = true;
+  getElement("#error-state").hidden = true;
+}

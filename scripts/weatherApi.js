@@ -69,6 +69,7 @@ async function fetchJson(url) {
  * @returns {Promise<{
  *   city: string,
  *   country: string | null,
+ *   current: {temperature: number, apparentTemperature: number, relativeHumidity: number, isDay: boolean, weatherCode: number, windSpeed: number},
  *   today: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
  *   tomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
  *   dayAfterTomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number}
@@ -94,13 +95,24 @@ export async function getForecastByCoords(
   url.search = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
+    current: "temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m",
     daily: "temperature_2m_max,temperature_2m_min,weather_code",
+    wind_speed_unit: "ms",
     timezone: "auto",
     forecast_days: "3",
   });
 
   const payload = await fetchJson(url);
+  const current = payload?.current;
   const daily = payload?.daily;
+  const currentFields = [
+    current?.temperature_2m,
+    current?.apparent_temperature,
+    current?.relative_humidity_2m,
+    current?.is_day,
+    current?.weather_code,
+    current?.wind_speed_10m,
+  ];
   const dailyFields = [
     daily?.time,
     daily?.temperature_2m_max,
@@ -109,7 +121,9 @@ export async function getForecastByCoords(
   ];
 
   if (
-    dailyFields.some(
+    currentFields.some((field) => !Number.isFinite(field))
+    || ![0, 1].includes(current.is_day)
+    || dailyFields.some(
       (field) => !Array.isArray(field) || field.length < 3,
     )
     || ![0, 1, 2].every((index) => (
@@ -120,7 +134,7 @@ export async function getForecastByCoords(
     ))
   ) {
     throw new WeatherApiError(
-      "Open-Meteo не вернул прогноз на три дня.",
+      "Open-Meteo не вернул текущую погоду и прогноз на три дня.",
       "invalid-response",
     );
   }
@@ -135,6 +149,14 @@ export async function getForecastByCoords(
   return {
     city: location?.name ?? "Текущее местоположение",
     country: location?.country ?? null,
+    current: {
+      temperature: current.temperature_2m,
+      apparentTemperature: current.apparent_temperature,
+      relativeHumidity: current.relative_humidity_2m,
+      isDay: current.is_day === 1,
+      weatherCode: current.weather_code,
+      windSpeed: current.wind_speed_10m,
+    },
     today: getDay(0),
     tomorrow: getDay(1),
     dayAfterTomorrow: getDay(2),
