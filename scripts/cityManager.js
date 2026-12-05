@@ -1,6 +1,7 @@
 import {
   getDaylightState,
   getWeatherPresentation,
+  setTemperatureTint,
   startLocalClock,
 } from "./weatherUi.js";
 import {
@@ -631,6 +632,7 @@ export class CityManager {
     this.detailTime.textContent = "—";
     delete this.detailDialog.dataset.weather;
     delete this.detailDialog.dataset.daylight;
+    this.detailDialog.style.removeProperty("--temperature-tint");
 
     const cityForecast = this.forecasts.get(city.id);
     if (cityForecast?.status === "loading") {
@@ -654,6 +656,7 @@ export class CityManager {
 
     const forecast = cityForecast.forecast;
     const isDay = getDaylightState(forecast, this.dayStartTime);
+    setTemperatureTint(this.detailDialog, forecast.current.temperature);
     const currentPresentation = getWeatherPresentation(
       forecast.current.weatherCode,
       isDay,
@@ -717,6 +720,7 @@ export class CityManager {
       const temperatures = document.createElement("p");
       temperatures.className = "city-detail__day-temperatures";
       temperatures.textContent = `${Math.round(day.temperatureMax)}° / ${Math.round(day.temperatureMin)}°`;
+      setTemperatureTint(card, (day.temperatureMax + day.temperatureMin) / 2);
       card.append(
         heading,
         this.createWeatherIcon(presentation.icon),
@@ -793,6 +797,7 @@ export class CityManager {
           forecast.current.weatherCode,
           isDay,
         );
+        setTemperatureTint(sticker, forecast.current.temperature);
         sticker.dataset.weather = presentation.scene;
         sticker.dataset.daylight = isDay ? "day" : "night";
         weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;

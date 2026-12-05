@@ -42,6 +42,14 @@ const WEATHER_ICON_IDS = {
   thunder: "icon-thunder",
 };
 
+const TEMPERATURE_TINT_STOPS = [
+  { temperature: -20, channels: [67, 133, 205] },
+  { temperature: 0, channels: [105, 180, 218] },
+  { temperature: 15, channels: [170, 207, 196] },
+  { temperature: 25, channels: [241, 194, 105] },
+  { temperature: 38, channels: [232, 112, 77] },
+];
+
 let currentCityClockCleanup = null;
 
 function getElement(selector) {
@@ -60,6 +68,30 @@ function setIcon(element, iconName) {
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
   use.setAttribute("href", `#${WEATHER_ICON_IDS[iconName]}`);
   element.replaceChildren(use);
+}
+
+export function setTemperatureTint(element, temperature) {
+  if (!Number.isFinite(temperature)) {
+    throw new TypeError("Не удалось определить температурный оттенок.");
+  }
+
+  const clampedTemperature = Math.min(
+    TEMPERATURE_TINT_STOPS[TEMPERATURE_TINT_STOPS.length - 1].temperature,
+    Math.max(TEMPERATURE_TINT_STOPS[0].temperature, temperature),
+  );
+  const upperIndex = TEMPERATURE_TINT_STOPS.findIndex(
+    ({ temperature: stopTemperature }) => stopTemperature >= clampedTemperature,
+  );
+  const lower = TEMPERATURE_TINT_STOPS[Math.max(0, upperIndex - 1)];
+  const upper = TEMPERATURE_TINT_STOPS[Math.max(0, upperIndex)];
+  const progress = upper.temperature === lower.temperature
+    ? 0
+    : (clampedTemperature - lower.temperature) / (upper.temperature - lower.temperature);
+  const channels = lower.channels.map((channel, index) => (
+    Math.round(channel + (upper.channels[index] - channel) * progress)
+  ));
+
+  element.style.setProperty("--temperature-tint", channels.join(" "));
 }
 
 /**
@@ -147,6 +179,7 @@ export function renderWeather(
     forecast.current.weatherCode,
     isDay,
   );
+  setTemperatureTint(document.body, forecast.current.temperature);
   document.body.dataset.weather = currentPresentation.scene;
   document.body.dataset.daylight = isDay ? "day" : "night";
 
@@ -208,6 +241,7 @@ export function renderWeather(
     high.textContent = `${Math.round(day.temperatureMax)}° `;
     low.textContent = `/ ${Math.round(day.temperatureMin)}°`;
     condition.textContent = presentation.label;
+    setTemperatureTint(card, (day.temperatureMax + day.temperatureMin) / 2);
     setIcon(icon, presentation.icon);
   });
 }
