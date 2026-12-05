@@ -1,6 +1,6 @@
 import { cityManager } from "./cityManager.js";
 import { GeolocationError, getCurrentPosition } from "./geolocation.js";
-import { getCityNameByCoords, getForecastByCoords } from "./weatherApi.js";
+import { getForecastByCoords } from "./weatherApi.js";
 import { fogCanvas } from "./fogCanvas.js";
 import {
   DEFAULT_DAY_START_TIME,
@@ -94,7 +94,6 @@ async function loadWeather({
     const selectedCity = city
       ?? (storedLocation?.type === "city" ? storedLocation.city : null);
     let forecast;
-    let hasReverseGeocodedCityName = false;
 
     if (selectedCity) {
       if (city) {
@@ -112,18 +111,7 @@ async function loadWeather({
       }
 
       saveCurrentLocation({ type: "geolocation" });
-      const [weatherForecast, cityLocation] = await Promise.all([
-        getForecastByCoords(latitude, longitude),
-        getCityNameByCoords(latitude, longitude).catch((error) => {
-          console.warn("Не удалось определить название города.", error);
-          return null;
-        }),
-      ]);
-      forecast = weatherForecast;
-      if (cityLocation) {
-        forecast.city = cityLocation.name;
-        hasReverseGeocodedCityName = true;
-      }
+      forecast = await getForecastByCoords(latitude, longitude);
     }
 
     if (!isCurrentSequence(sequence)) {
@@ -137,9 +125,7 @@ async function loadWeather({
     if (updatedLabel) {
       updatedLabel.textContent = selectedCity
         ? "Прогноз для выбранного города"
-        : hasReverseGeocodedCityName
-          ? "Погода по вашему местоположению · название от BigDataCloud"
-          : "Погода по вашему местоположению";
+        : "Погода по вашему местоположению";
     }
     cityManager.setManualLocationMode(false);
     hideStates();

@@ -4,7 +4,6 @@
 
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
-const REVERSE_GEOCODING_ENDPOINT = "https://api.bigdatacloud.net/data/reverse-geocode-client";
 const REQUEST_TIMEOUT_MS = 10000;
 
 export class WeatherApiError extends Error {
@@ -180,42 +179,6 @@ export async function getForecastByCoords(
     tomorrow: getDay(1),
     dayAfterTomorrow: getDay(2),
   };
-}
-
-/**
- * @param {number} latitude
- * @param {number} longitude
- * @returns {Promise<{name: string}>}
- */
-export async function getCityNameByCoords(latitude, longitude) {
-  validateCoordinates(latitude, longitude);
-
-  const url = new URL(REVERSE_GEOCODING_ENDPOINT);
-  url.search = new URLSearchParams({
-    latitude: String(latitude),
-    longitude: String(longitude),
-    localityLanguage: "ru",
-  });
-
-  const payload = await fetchJson(url, "BigDataCloud");
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new WeatherApiError(
-      "BigDataCloud вернул ответ в неизвестном формате.",
-      "invalid-response",
-    );
-  }
-
-  const name = [payload.city, payload.locality].find(
-    (value) => typeof value === "string" && value.trim(),
-  );
-  if (!name) {
-    throw new WeatherApiError(
-      "BigDataCloud не смог определить название города.",
-      "invalid-response",
-    );
-  }
-
-  return { name: name.trim() };
 }
 
 /**
