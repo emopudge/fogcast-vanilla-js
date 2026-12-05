@@ -270,6 +270,7 @@ input:focus-visible,
   min-height: 46px;
   padding: 0 14px;
   border-color: rgb(255 255 255 / 54%);
+  color: #182b36;
   background: rgb(246 250 251 / 88%);
   box-shadow: 0 10px 24px rgb(18 37 47 / 10%);
   backdrop-filter: blur(18px);
@@ -439,6 +440,7 @@ main {
   min-height: 38px;
   padding: 0 12px;
   border-color: rgb(255 255 255 / 54%);
+  color: #182b36;
   background: rgb(246 250 251 / 72%);
   font-size: 0.8rem;
   backdrop-filter: blur(16px);
