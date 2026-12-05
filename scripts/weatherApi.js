@@ -84,6 +84,7 @@ function validateCoordinates(latitude, longitude) {
  * @returns {Promise<{
  *   city: string,
  *   country: string | null,
+ *   timezone: string | null,
  *   current: {temperature: number, apparentTemperature: number, relativeHumidity: number, isDay: boolean, weatherCode: number, windSpeed: number},
  *   today: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
  *   tomorrow: {date: string, temperatureMax: number, temperatureMin: number, weatherCode: number},
@@ -155,6 +156,9 @@ export async function getForecastByCoords(
   return {
     city: location?.name ?? "Текущее местоположение",
     country: location?.country ?? null,
+    timezone: typeof payload.timezone === "string" && payload.timezone.trim()
+      ? payload.timezone.trim()
+      : null,
     current: {
       temperature: current.temperature_2m,
       apparentTemperature: current.apparent_temperature,

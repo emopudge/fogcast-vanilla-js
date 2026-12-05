@@ -17,6 +17,7 @@ export class CityManager {
     const detailDialog = document.querySelector("#city-detail-dialog");
     const detailTitle = document.querySelector("#city-detail-title");
     const detailLocation = document.querySelector("#city-detail-location");
+    const detailTime = document.querySelector("#city-detail-time");
     const detailContent = document.querySelector("#city-detail-content");
     const detailCloseButton = document.querySelector("#city-detail-close");
     const submitButton = form?.querySelector('button[type="submit"]');
@@ -32,6 +33,7 @@ export class CityManager {
       || !(detailDialog instanceof HTMLDialogElement)
       || !(detailTitle instanceof HTMLElement)
       || !(detailLocation instanceof HTMLElement)
+      || !(detailTime instanceof HTMLTimeElement)
       || !(detailContent instanceof HTMLElement)
       || !(detailCloseButton instanceof HTMLButtonElement)
       || !(submitButton instanceof HTMLButtonElement)
@@ -49,6 +51,7 @@ export class CityManager {
     this.detailDialog = detailDialog;
     this.detailTitle = detailTitle;
     this.detailLocation = detailLocation;
+    this.detailTime = detailTime;
     this.detailContent = detailContent;
     this.detailCloseButton = detailCloseButton;
     this.submitButton = submitButton;
@@ -60,6 +63,7 @@ export class CityManager {
     this.activeIndex = -1;
     this.searchTimer = null;
     this.searchSequence = 0;
+    this.cityClockTimer = null;
     this.activeDetailCityId = null;
     this.isManualLocationMode = false;
     this.onCurrentLocationSelect = null;
@@ -125,6 +129,7 @@ export class CityManager {
     this.detailCloseButton.removeEventListener("click", this.handleDetailCloseButton);
 
     clearTimeout(this.searchTimer);
+    this.clearCityClock();
     this.searchSequence += 1;
     this.isInitialized = false;
   }
@@ -493,6 +498,7 @@ export class CityManager {
   }
 
   handleDetailClose() {
+    this.clearCityClock();
     const cityId = this.activeDetailCityId;
     this.activeDetailCityId = null;
     if (cityId === null) {
@@ -515,6 +521,37 @@ export class CityManager {
     return icon;
   }
 
+  updateCityClock(timezone) {
+    this.clearCityClock();
+    try {
+      const formatter = new Intl.DateTimeFormat("ru-RU", {
+        timeZone: timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      });
+      const update = () => {
+        const now = new Date();
+        this.detailTime.dateTime = now.toISOString();
+        this.detailTime.textContent = formatter.format(now);
+      };
+
+      update();
+      this.cityClockTimer = window.setInterval(update, 60_000);
+    } catch (error) {
+      console.error("Не удалось определить местное время города.", error);
+      this.detailTime.removeAttribute("datetime");
+      this.detailTime.textContent = "Недоступно";
+    }
+  }
+
+  clearCityClock() {
+    if (this.cityClockTimer !== null) {
+      window.clearInterval(this.cityClockTimer);
+      this.cityClockTimer = null;
+    }
+  }
+
   renderCityDetails() {
     const city = this.cities.find(({ id }) => id === this.activeDetailCityId);
     if (!city) {
@@ -526,6 +563,9 @@ export class CityManager {
       .filter(Boolean)
       .join(", ");
     this.detailContent.replaceChildren();
+    this.clearCityClock();
+    this.detailTime.removeAttribute("datetime");
+    this.detailTime.textContent = "—";
     delete this.detailDialog.dataset.weather;
     delete this.detailDialog.dataset.daylight;
 
@@ -538,6 +578,7 @@ export class CityManager {
       return;
     }
     if (cityForecast?.status === "error") {
+      this.detailTime.textContent = "Недоступно";
       const error = document.createElement("p");
       error.setAttribute("role", "alert");
       error.textContent = cityForecast.message;
@@ -555,6 +596,11 @@ export class CityManager {
     );
     this.detailDialog.dataset.weather = currentPresentation.scene;
     this.detailDialog.dataset.daylight = forecast.current.isDay ? "day" : "night";
+    if (forecast.timezone) {
+      this.updateCityClock(forecast.timezone);
+    } else {
+      this.detailTime.textContent = "Недоступно";
+    }
     const current = document.createElement("section");
     current.className = "city-detail__current";
     current.setAttribute("aria-label", "Текущая погода");
