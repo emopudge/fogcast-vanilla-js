@@ -19,7 +19,7 @@
   --radius-control: 16px;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
