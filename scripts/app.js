@@ -177,8 +177,8 @@ refreshButton.addEventListener("click", () => {
 });
 changeLocationButton.addEventListener("click", () => {
   cityManager.setManualLocationMode(true);
-  cityManager.form.scrollIntoView({ behavior: "smooth", block: "center" });
-  cityManager.input.focus({ preventScroll: true });
+  cityManager.scrollFormToView();
+  cityManager.focusInput();
 });
 detectLocationButton.addEventListener("click", () => {
   void loadWeather({ forceCurrentLocation: true });

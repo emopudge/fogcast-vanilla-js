@@ -1,6 +1,7 @@
 import {
   getDaylightState,
   getWeatherPresentation,
+  setIcon,
   setTemperatureColor,
   setTemperatureTint,
   startLocalClock,
@@ -14,6 +15,13 @@ import { getForecastByCoords, searchCity } from "./weatherApi.js";
 
 const AUTOCOMPLETE_DELAY_MS = 300;
 const MAX_ADDITIONAL_CITIES = 5;
+
+function createTemperatureElement(temperature, darkSurface) {
+  const element = document.createElement("span");
+  element.textContent = `${Math.round(temperature)}°`;
+  setTemperatureColor(element, temperature, darkSurface);
+  return element;
+}
 
 export class CityManager {
   constructor({ search = searchCity } = {}) {
@@ -145,6 +153,14 @@ export class CityManager {
     this.clearStickerClocks();
     this.searchSequence += 1;
     this.isInitialized = false;
+  }
+
+  scrollFormToView() {
+    this.form.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  focusInput() {
+    this.input.focus({ preventScroll: true });
   }
 
   setDayStartTime(dayStartTime) {
@@ -586,10 +602,7 @@ export class CityManager {
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     icon.classList.add("weather-icon", "city-detail__icon");
     icon.setAttribute("aria-hidden", "true");
-
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#icon-${iconName}`);
-    icon.append(use);
+    setIcon(icon, iconName);
     return icon;
   }
 
@@ -729,14 +742,10 @@ export class CityManager {
       dayCondition.textContent = presentation.label;
       const temperatures = document.createElement("p");
       temperatures.className = "city-detail__day-temperatures";
-      const high = document.createElement("span");
-      high.textContent = `${Math.round(day.temperatureMax)}°`;
-      const low = document.createElement("span");
-      low.textContent = `${Math.round(day.temperatureMin)}°`;
-      temperatures.append(high, " / ", low);
       const darkSurface = presentation.scene === "thunderstorm";
-      setTemperatureColor(high, day.temperatureMax, darkSurface);
-      setTemperatureColor(low, day.temperatureMin, darkSurface);
+      const high = createTemperatureElement(day.temperatureMax, darkSurface);
+      const low = createTemperatureElement(day.temperatureMin, darkSurface);
+      temperatures.append(high, " / ", low);
       setTemperatureTint(card, (day.temperatureMax + day.temperatureMin) / 2);
       card.append(
         heading,
@@ -818,10 +827,7 @@ export class CityManager {
         sticker.dataset.weather = presentation.scene;
         sticker.dataset.daylight = isDay ? "day" : "night";
         const darkSurface = !isDay || presentation.scene === "thunderstorm";
-        const currentTemperature = document.createElement("span");
-        currentTemperature.textContent = `${Math.round(forecast.current.temperature)}°`;
-        setTemperatureColor(
-          currentTemperature,
+        const currentTemperature = createTemperatureElement(
           forecast.current.temperature,
           darkSurface,
         );
@@ -859,12 +865,8 @@ export class CityManager {
           }
 
           outlook.append(`${label}: `);
-          const high = document.createElement("span");
-          high.textContent = `${Math.round(day.temperatureMax)}°`;
-          const low = document.createElement("span");
-          low.textContent = `${Math.round(day.temperatureMin)}°`;
-          setTemperatureColor(high, day.temperatureMax, darkSurface);
-          setTemperatureColor(low, day.temperatureMin, darkSurface);
+          const high = createTemperatureElement(day.temperatureMax, darkSurface);
+          const low = createTemperatureElement(day.temperatureMin, darkSurface);
           outlook.append(high, " / ", low);
         });
       } else {

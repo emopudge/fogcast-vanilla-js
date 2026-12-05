@@ -68,14 +68,17 @@ function getElement(selector) {
   return element;
 }
 
-function setIcon(element, iconName) {
+export function setIcon(element, iconName) {
   if (!(element instanceof SVGElement)) {
     throw new Error("Не найден значок погоды.");
   }
 
-  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  let use = element.querySelector("use");
+  if (!use) {
+    use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    element.append(use);
+  }
   use.setAttribute("href", `#${WEATHER_ICON_IDS[iconName]}`);
-  element.replaceChildren(use);
 }
 
 export function setTemperatureTint(element, temperature) {
