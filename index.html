@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#dbe8ed">
+    <link rel="icon" href="data:,">
     <meta
       name="description"
       content="FogCast — прогноз погоды за стеклом, покрытым туманом."
@@ -12,12 +13,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     >
     <link rel="stylesheet" href="styles/main.css">
   </head>
   <body data-weather="overcast" data-daylight="day">
+    <noscript><p class="state-message">FogCast требует JavaScript: без него прогноз не загрузится.</p></noscript>
     <div class="weather-scene" aria-hidden="true">
       <div class="weather-scene__backdrop"></div>
       <div class="weather-scene__photo"></div>
@@ -91,7 +93,7 @@
               <p class="settings-description">Выключите, чтобы сразу видеть прогноз. Выбор сохранится в этом браузере.</p>
               <label class="settings-time-option" for="day-start-time">
                 <span>Считать днём с</span>
-                <input id="day-start-time" type="time" value="04:00" step="60">
+                <input id="day-start-time" type="time" value="04:00">
               </label>
               <p class="settings-description">Время местное для каждого города; вечером ночь начинается по фактическому закату.</p>
               <p class="settings-status" id="day-start-status" aria-live="polite"></p>
@@ -152,7 +154,7 @@
                 <dd id="humidity">—%</dd>
               </div>
             </dl>
-            <div class="forecast" id="current-forecast" aria-label="Прогноз на три дня">
+            <div class="forecast" id="current-forecast" role="group" aria-label="Прогноз на три дня">
               <article class="forecast-day">
                 <h4>Сегодня</h4>
                 <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-cloud"></use></svg>
@@ -164,7 +166,7 @@
               </article>
               <article class="forecast-day">
                 <h4>Завтра</h4>
-                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-sun"></use></svg>
+                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-cloud"></use></svg>
                 <p class="forecast-day__condition">—</p>
                 <p class="forecast-day__temperature">
                   <span class="temperature-value forecast-day__high">—°</span>
@@ -173,7 +175,7 @@
               </article>
               <article class="forecast-day">
                 <h4>Послезавтра</h4>
-                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-rain"></use></svg>
+                <svg class="weather-icon forecast-day__icon" aria-hidden="true"><use href="#icon-cloud"></use></svg>
                 <p class="forecast-day__condition">—</p>
                 <p class="forecast-day__temperature">
                   <span class="temperature-value forecast-day__high">—°</span>
@@ -255,7 +257,7 @@
             </button>
           </header>
           <div class="city-detail-dialog__content" id="city-detail-content" aria-live="polite">
-            <p role="status">Загружаем прогноз…</p>
+            <p>Загружаем прогноз…</p>
           </div>
         </article>
       </dialog>
@@ -280,7 +282,7 @@
       </button>
     </aside>
 
-    <div class="state-layer" id="states" aria-live="polite" aria-atomic="true">
+    <div class="state-layer" id="states">
       <div class="state-message state-message--loading" id="loading-state" role="status" hidden>
         <span class="state-message__spinner" aria-hidden="true"></span>
         <p>Считываем погоду за стеклом…</p>
@@ -293,6 +295,5 @@
     </div>
 
     <script type="module" src="scripts/app.js"></script>
-    <script type="module" src="scripts/cityManager.js"></script>
   </body>
 </html>
