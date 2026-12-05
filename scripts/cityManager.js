@@ -1,4 +1,4 @@
-import { getWeatherPresentation } from "./weatherUi.js";
+import { getWeatherPresentation, startLocalClock } from "./weatherUi.js";
 import { loadAddedCities, saveAddedCities } from "./storage.js";
 import { getForecastByCoords, searchCity } from "./weatherApi.js";
 
@@ -63,7 +63,7 @@ export class CityManager {
     this.activeIndex = -1;
     this.searchTimer = null;
     this.searchSequence = 0;
-    this.cityClockTimer = null;
+    this.cityClockCleanup = null;
     this.activeDetailCityId = null;
     this.isManualLocationMode = false;
     this.onCurrentLocationSelect = null;
@@ -524,21 +524,11 @@ export class CityManager {
   updateCityClock(timezone) {
     this.clearCityClock();
     try {
-      const formatter = new Intl.DateTimeFormat("ru-RU", {
-        timeZone: timezone,
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      });
-      const update = () => {
-        const now = new Date();
-        this.detailTime.dateTime = now.toISOString();
-        this.detailTime.textContent = formatter.format(now);
-      };
-
-      update();
-      this.cityClockTimer = window.setInterval(update, 60_000);
+      this.cityClockCleanup = startLocalClock(this.detailTime, timezone);
     } catch (error) {
+      if (!(error instanceof RangeError)) {
+        throw error;
+      }
       console.error("Не удалось определить местное время города.", error);
       this.detailTime.removeAttribute("datetime");
       this.detailTime.textContent = "Недоступно";
@@ -546,10 +536,8 @@ export class CityManager {
   }
 
   clearCityClock() {
-    if (this.cityClockTimer !== null) {
-      window.clearInterval(this.cityClockTimer);
-      this.cityClockTimer = null;
-    }
+    this.cityClockCleanup?.();
+    this.cityClockCleanup = null;
   }
 
   renderCityDetails() {
@@ -724,6 +712,8 @@ export class CityManager {
           forecast.current.weatherCode,
           forecast.current.isDay,
         );
+        sticker.dataset.weather = presentation.scene;
+        sticker.dataset.daylight = forecast.current.isDay ? "day" : "night";
         weather.textContent = `${presentation.label} · ${Math.round(forecast.current.temperature)}°`;
 
         outlook = document.createElement("p");

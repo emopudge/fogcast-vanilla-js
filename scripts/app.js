@@ -13,6 +13,8 @@ import {
 const refreshButton = document.querySelector("#refresh-button");
 const retryButton = document.querySelector("#retry-button");
 const wipeHint = document.querySelector("#wipe-hint");
+const changeLocationButton = document.querySelector("#change-location-button");
+const detectLocationButton = document.querySelector("#detect-location-button");
 
 if (!(refreshButton instanceof HTMLButtonElement)) {
   throw new Error("Не найдена кнопка обновления прогноза.");
@@ -23,11 +25,21 @@ if (!(retryButton instanceof HTMLButtonElement)) {
 if (!(wipeHint instanceof HTMLElement)) {
   throw new Error("Не найдена подсказка о запотевшем стекле.");
 }
+if (!(changeLocationButton instanceof HTMLButtonElement)) {
+  throw new Error("Не найдена кнопка смены города.");
+}
+if (!(detectLocationButton instanceof HTMLButtonElement)) {
+  throw new Error("Не найдена кнопка повторного определения местоположения.");
+}
 
 let isLoading = false;
 let loadSequence = 0;
 
-async function loadWeather({ refog = false, city = null } = {}) {
+async function loadWeather({
+  refog = false,
+  city = null,
+  forceCurrentLocation = false,
+} = {}) {
   if (isLoading && !city) {
     return;
   }
@@ -35,6 +47,8 @@ async function loadWeather({ refog = false, city = null } = {}) {
   const sequence = ++loadSequence;
   isLoading = true;
   refreshButton.disabled = true;
+  changeLocationButton.disabled = true;
+  detectLocationButton.disabled = true;
   wipeHint.hidden = true;
   showLoadingState();
 
@@ -46,7 +60,9 @@ async function loadWeather({ refog = false, city = null } = {}) {
       return;
     }
 
-    const storedLocation = city ? null : loadCurrentLocation();
+    const storedLocation = city || forceCurrentLocation
+      ? null
+      : loadCurrentLocation();
     const selectedCity = city
       ?? (storedLocation?.type === "city" ? storedLocation.city : null);
     let forecast;
@@ -115,6 +131,8 @@ async function loadWeather({ refog = false, city = null } = {}) {
     if (sequence === loadSequence) {
       isLoading = false;
       refreshButton.disabled = false;
+      changeLocationButton.disabled = false;
+      detectLocationButton.disabled = false;
     }
   }
 }
@@ -126,6 +144,14 @@ cityManager.onCurrentLocationSelect = (city) => {
 refreshButton.addEventListener("click", () => {
   void cityManager.refreshCities();
   void loadWeather({ refog: true });
+});
+changeLocationButton.addEventListener("click", () => {
+  cityManager.setManualLocationMode(true);
+  cityManager.form.scrollIntoView({ behavior: "smooth", block: "center" });
+  cityManager.input.focus({ preventScroll: true });
+});
+detectLocationButton.addEventListener("click", () => {
+  void loadWeather({ forceCurrentLocation: true });
 });
 retryButton.addEventListener("click", () => loadWeather());
 loadWeather();

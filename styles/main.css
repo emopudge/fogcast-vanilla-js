@@ -427,6 +427,24 @@ main {
   font-size: 0.9rem;
 }
 
+.current-location__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button--location {
+  min-height: 38px;
+  padding: 0 12px;
+  border-color: rgb(255 255 255 / 54%);
+  background: rgb(246 250 251 / 72%);
+  font-size: 0.8rem;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
 .weather-card,
 .city-sticker {
   position: relative;
@@ -488,6 +506,21 @@ main {
   margin: 9px 0 0;
   color: var(--color-muted);
   font-size: 0.96rem;
+}
+
+.weather-card__local-time {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.weather-card__local-time time {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .weather-card__temperature {
@@ -707,6 +740,85 @@ main {
   border-radius: 20px;
   background: rgb(246 250 251 / 52%);
   transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.city-sticker[data-weather="clear"][data-daylight="day"] {
+  background:
+    radial-gradient(ellipse at 82% 10%, rgb(255 248 220 / 88%), transparent 18rem),
+    linear-gradient(145deg, #d6e8ed 0%, #e8eee8 54%, #c7dfe3 100%);
+}
+
+.city-sticker[data-weather="clear"][data-daylight="night"] {
+  background:
+    radial-gradient(ellipse at 78% 12%, rgb(201 214 227 / 30%), transparent 18rem),
+    linear-gradient(145deg, #172b3b 0%, #344d5c 56%, #1c3443 100%);
+}
+
+.city-sticker[data-weather="partly-cloudy"] {
+  background:
+    radial-gradient(ellipse at 78% 12%, rgb(255 255 255 / 66%), transparent 20rem),
+    linear-gradient(145deg, #d3e2e8 0%, #e4e9e7 52%, #bfd2dc 100%);
+}
+
+.city-sticker[data-weather="overcast"] {
+  background:
+    radial-gradient(ellipse at 72% 12%, rgb(255 255 255 / 42%), transparent 20rem),
+    linear-gradient(145deg, #c8d4d8 0%, #dce2e1 52%, #b8c8ce 100%);
+}
+
+.city-sticker[data-weather="fog"] {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(255 255 255 / 76%), transparent 22rem),
+    linear-gradient(155deg, #d5e0e1 0%, #e9eeee 48%, #cbd9dc 100%);
+}
+
+.city-sticker[data-weather="drizzle"],
+.city-sticker[data-weather="rain"] {
+  background:
+    radial-gradient(ellipse at 70% 8%, rgb(206 224 231 / 48%), transparent 18rem),
+    linear-gradient(150deg, #829ba8 0%, #b1c2c7 48%, #788e9a 100%);
+}
+
+.city-sticker[data-weather="snow"] {
+  background:
+    radial-gradient(ellipse at 76% 10%, rgb(255 255 255 / 84%), transparent 18rem),
+    linear-gradient(150deg, #dce8ed 0%, #eef2f1 54%, #c8dce4 100%);
+}
+
+.city-sticker[data-weather="thunderstorm"] {
+  background:
+    radial-gradient(ellipse at 76% 12%, rgb(106 122 149 / 48%), transparent 20rem),
+    linear-gradient(145deg, #344454 0%, #627786 52%, #283b4b 100%);
+  --color-ink: #f3f7f8;
+  --color-muted: #d3dfe4;
+  --color-border: rgb(255 255 255 / 28%);
+}
+
+.city-sticker[data-daylight="night"] {
+  --color-ink: #f3f7f8;
+  --color-muted: #d3dfe4;
+  --color-border: rgb(255 255 255 / 28%);
+}
+
+.city-sticker::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgb(20 35 48 / 36%), rgb(20 35 48 / 20%));
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms ease;
+}
+
+.city-sticker[data-daylight="night"]::after {
+  opacity: 1;
+}
+
+.city-sticker[data-daylight="night"] .city-sticker__remove {
+  color: var(--color-ink);
+  background: rgb(18 31 43 / 42%);
 }
 
 .city-sticker:hover {
@@ -1272,6 +1384,10 @@ main {
     align-items: flex-start;
     flex-direction: column;
     gap: 2px;
+  }
+
+  .current-location__actions {
+    justify-content: flex-start;
   }
 }
 

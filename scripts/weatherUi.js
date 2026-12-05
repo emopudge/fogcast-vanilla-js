@@ -40,6 +40,8 @@ const WEATHER_ICON_IDS = {
   thunder: "icon-thunder",
 };
 
+let currentCityClockCleanup = null;
+
 function getElement(selector) {
   const element = document.querySelector(selector);
   if (!element) {
@@ -56,6 +58,29 @@ function setIcon(element, iconName) {
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
   use.setAttribute("href", `#${WEATHER_ICON_IDS[iconName]}`);
   element.replaceChildren(use);
+}
+
+/**
+ * @param {HTMLTimeElement} element
+ * @param {string} timezone
+ * @returns {() => void}
+ */
+export function startLocalClock(element, timezone) {
+  const formatter = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const update = () => {
+    const now = new Date();
+    element.dateTime = now.toISOString();
+    element.textContent = formatter.format(now);
+  };
+
+  update();
+  const timer = window.setInterval(update, 60_000);
+  return () => window.clearInterval(timer);
 }
 
 export function getWeatherPresentation(weatherCode, isDay = true) {
@@ -75,6 +100,27 @@ export function renderWeather(forecast) {
   );
   document.body.dataset.weather = currentPresentation.scene;
   document.body.dataset.daylight = forecast.current.isDay ? "day" : "night";
+
+  if (currentCityClockCleanup) {
+    currentCityClockCleanup();
+    currentCityClockCleanup = null;
+  }
+  const cityTime = getElement("#current-city-time");
+  if (!(cityTime instanceof HTMLTimeElement)) {
+    throw new Error("Не найдено поле местного времени.");
+  }
+  cityTime.removeAttribute("datetime");
+  cityTime.textContent = "Недоступно";
+  if (forecast.timezone) {
+    try {
+      currentCityClockCleanup = startLocalClock(cityTime, forecast.timezone);
+    } catch (error) {
+      if (!(error instanceof RangeError)) {
+        throw error;
+      }
+      console.error("Не удалось определить местное время текущего города.", error);
+    }
+  }
 
   getElement("#current-city-name").textContent = forecast.city;
   getElement("#current-condition").textContent = currentPresentation.label;

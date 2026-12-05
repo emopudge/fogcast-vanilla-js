@@ -98,7 +98,15 @@
               <p class="section-kicker">СЕЙЧАС</p>
               <h2 class="section-title" id="current-location-title">За вашим окном</h2>
             </div>
-            <p class="section-hint" id="weather-updated">Погода обновляется по вашему местоположению</p>
+            <div class="current-location__actions">
+              <p class="section-hint" id="weather-updated">Погода обновляется по вашему местоположению</p>
+              <button class="button button--location" id="change-location-button" type="button">
+                Сменить город
+              </button>
+              <button class="button button--location" id="detect-location-button" type="button">
+                Определить заново
+              </button>
+            </div>
           </div>
           <article class="weather-card weather-card--current" id="current-weather">
             <header class="weather-card__hero">
@@ -106,6 +114,10 @@
                 <p class="weather-card__eyebrow">ВАШЕ МЕСТОПОЛОЖЕНИЕ</p>
                 <h3 class="weather-card__city" id="current-city-name">Определяем местоположение…</h3>
                 <p class="weather-card__condition" id="current-condition" aria-live="polite">Загружаем погоду</p>
+                <p class="weather-card__local-time">
+                  Местное время
+                  <time id="current-city-time">—</time>
+                </p>
               </div>
               <div class="weather-card__temperature">
                 <svg class="weather-icon weather-icon--hero" id="current-weather-icon" aria-hidden="true">
